@@ -102,7 +102,8 @@ export async function verifyChange(input: VerifyInput): Promise<Run> {
     verdict,
     summary,
     impact,
-    env: { compiler, flags, inputSha256: createHash("sha256").update(inputText).digest("hex") },
+    env: { compiler, flags, inputSha256: createHash("sha256").update(inputText).digest("hex"), executor: input.executor.name },
+    sources: { original: input.original, modified: input.modified },
     warnings,
   };
 }

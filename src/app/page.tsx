@@ -1,102 +1,197 @@
-import Image from "next/image";
+import Link from "next/link";
+import { BRAND } from "@/lib/brand";
+
+const STEPS = [
+  {
+    n: "01",
+    title: "Agent attacks the change",
+    body: "A Factory droid reads both programs, extracts the record layout from the FD, and generates test data built to make the old and new versions disagree.",
+  },
+  {
+    n: "02",
+    title: "Sandbox runs both versions",
+    body: "Vercel Sandbox compiles the original and modified COBOL with GnuCOBOL and runs them on byte-identical input in an isolated microVM.",
+  },
+  {
+    n: "03",
+    title: "Code decides",
+    body: "A deterministic, field-by-field diff produces the verdict and classifies each difference: rounding, truncation, sign, overflow. No model in the loop.",
+  },
+  {
+    n: "04",
+    title: "A person approves",
+    body: "An audit-ready report with the money impact, the line that caused it, hashes of everything that ran, and a one-click sign-off.",
+  },
+];
+
+function PreviewCard() {
+  const rows = [
+    ["B0000012", "0.01", "9.9999", "0.01", "0.00"],
+    ["B0000039", "50.00", "9.9999", "41.67", "41.66"],
+    ["B0000042", "50.00", "0.0500", "0.21", "0.20"],
+  ];
+  return (
+    <div className="relative rounded-xl border border-line-strong bg-panel shadow-2xl shadow-black/50">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div className="flex items-center gap-2 font-mono text-xs text-muted">
+          <span className="h-2 w-2 rounded-full bg-fail" /> INTCALC · original vs AI refactor
+        </div>
+        <span className="rounded-md bg-fail-bg px-2 py-0.5 font-mono text-xs font-semibold text-fail">FAIL</span>
+      </div>
+      <div className="grid grid-cols-3 divide-x divide-line border-b border-line text-center">
+        <div className="p-3">
+          <div className="font-mono text-lg font-semibold text-fail">27 / 83</div>
+          <div className="text-[11px] text-muted">cases differ</div>
+        </div>
+        <div className="p-3">
+          <div className="font-mono text-lg font-semibold text-money">$288,000</div>
+          <div className="text-[11px] text-muted">misstated per year</div>
+        </div>
+        <div className="p-3">
+          <div className="font-mono text-lg font-semibold text-pass">3h 15m</div>
+          <div className="text-[11px] text-muted">of manual testing saved</div>
+        </div>
+      </div>
+      <table className="w-full font-mono text-xs">
+        <thead className="text-left text-faint">
+          <tr>
+            <th className="px-4 py-2 font-normal">account</th>
+            <th className="px-2 py-2 text-right font-normal">balance</th>
+            <th className="px-2 py-2 text-right font-normal">rate</th>
+            <th className="px-2 py-2 text-right font-normal">expected</th>
+            <th className="px-4 py-2 text-right font-normal">actual</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r[0]} className="border-t border-line">
+              <td className="px-4 py-2 text-muted">{r[0]}</td>
+              <td className="px-2 py-2 text-right">{r[1]}</td>
+              <td className="px-2 py-2 text-right">{r[2]}</td>
+              <td className="px-2 py-2 text-right text-pass">{r[3]}</td>
+              <td className="px-4 py-2 text-right text-fail">{r[4]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="border-t border-line bg-panel-2 px-4 py-3 font-mono text-xs">
+        <span className="text-faint">line 39 · </span>
+        <span className="text-fail line-through decoration-fail/60">COMPUTE WS-INT ROUNDED = …</span>
+        <span className="text-faint"> → </span>
+        <span className="text-fg">COMPUTE WS-INT = …</span>
+        <div className="mt-1 text-muted">rounding · result truncated where the original rounded</div>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div>
+      <section className="relative overflow-hidden border-b border-line">
+        <div className="grid-bg pointer-events-none absolute inset-0" />
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-28">
+          <div className="flex flex-col justify-center">
+            <p className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-line-strong bg-panel px-3 py-1 text-xs text-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-pass" />
+              {BRAND.tagline}
+            </p>
+            <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+              AI rewrote your COBOL.
+              <br />
+              <span className="text-muted">Prove it didn&apos;t change anything.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+              Agents can modernize mainframe code in seconds, but banks, insurers and agencies can&apos;t ship
+              changes they can&apos;t verify. {BRAND.name} runs the old and new program side by side and returns
+              behavioral-equivalence evidence a reviewer can sign.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link
+                href="/verify?sample=bug&auto=1"
+                className="rounded-lg bg-fg px-5 py-3 font-medium text-bg transition hover:bg-fg/90"
+              >
+                Run the demo →
+              </Link>
+              <Link
+                href="/verify"
+                className="rounded-lg border border-line-strong bg-panel px-5 py-3 font-medium hover:bg-panel-2"
+              >
+                Verify your own change
+              </Link>
+            </div>
+            <p className="mt-6 font-mono text-xs text-faint">{BRAND.oneLiner}</p>
+          </div>
+          <div className="flex items-center">
+            <div className="w-full">
+              <PreviewCard />
+              <p className="mt-3 text-center text-xs text-faint">
+                Real result: an AI refactor that dropped <span className="font-mono">ROUNDED</span>. Hand-written tests passed it.
+              </p>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <h2 className="text-sm font-medium uppercase tracking-widest text-faint">How it works</h2>
+        <div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s) => (
+            <div key={s.n} className="bg-panel p-6">
+              <div className="font-mono text-xs text-accent">{s.n}</div>
+              <h3 className="mt-3 font-semibold">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-y border-line bg-panel">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-3">
+          <div>
+            <div className="font-mono text-3xl font-semibold">3h 15m → ~15s</div>
+            <p className="mt-2 text-sm text-muted">Layout, test data, two compiles, a line-by-line compare and a write-up, per change. Manual time is an editable estimate; run time is measured.</p>
+          </div>
+          <div>
+            <div className="font-mono text-3xl font-semibold text-money">$309 per change</div>
+            <p className="mt-2 text-sm text-muted">At a $95/h loaded engineer rate. About $148k a year for a team verifying 40 changes a month. Every assumption is visible on the report.</p>
+          </div>
+          <div>
+            <div className="font-mono text-3xl font-semibold text-pass">Code decides</div>
+            <p className="mt-2 text-sm text-muted">Models generate tests and explain failures. The verdict always comes from executing both programs and diffing the output.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-2">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Built for agents, not just people</h2>
+            <p className="mt-3 text-muted">
+              Every modernization agent needs the same thing at the end: evidence. The verifier is a JSON API, a Factory
+              droid skill, and a pull-request check, so an agent can check its own rewrite, read the structured failures,
+              fix them and re-verify before a human ever looks.
+            </p>
+          </div>
+          <pre className="overflow-x-auto rounded-xl border border-line bg-panel p-5 font-mono text-xs leading-relaxed text-muted">
+{`$ curl -X POST $VERIFIER_URL/api/verify \\
+    -d '{"original": "...", "modified": "..."}'
+
+{ "verdict": "FAIL",
+  "summary": { "failed": 27, "total": 83,
+               "byClass": { "rounding": 27 } },
+  "impact":  { "moneySavedUsd": 308.75,
+               "atRisk": { "perYearUsd": 288000 } },
+  "reportUrl": "…/report/ZC8wrIZ5" }`}
+          </pre>
+        </div>
+      </section>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-faint sm:px-6">
+          <span>{BRAND.name} · Built with Factory and Vercel</span>
+          <span>Public sample programs only. A person still approves every change.</span>
+        </div>
       </footer>
     </div>
   );

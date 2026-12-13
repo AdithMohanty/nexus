@@ -120,12 +120,16 @@ export type Run = {
   summary: { total: number; failed: number; byClass: Partial<Record<DiffClass | Outcome, number>> };
   explanation?: string;
   impact: Impact;
-  env: { compiler: string; flags: string[]; inputSha256: string };
+  env: { compiler: string; flags: string[]; inputSha256: string; executor: string };
+  /** program sources as verified (for the report's code diff) */
+  sources: { original: string; modified: string };
   warnings: string[];
   signoff?: {
     status: "approved" | "rejected" | "changes_requested";
     by: string;
     at: string;
     comment?: string;
+    /** SHA-256 of the run JSON (without signoff) at the moment of sign-off */
+    reportSha256: string;
   };
 };
