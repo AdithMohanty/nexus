@@ -26,60 +26,58 @@ const STEPS = [
 
 function PreviewCard() {
   const rows = [
-    ["B0000012", "0.01", "9.9999", "0.01", "0.00"],
-    ["B0000039", "50.00", "9.9999", "41.67", "41.66"],
-    ["B0000042", "50.00", "0.0500", "0.21", "0.20"],
+    ["00000000002", "ACCT-CURR-BAL", "3764.42", "3764.43"],
+    ["00000000005", "ACCT-CURR-BAL", "1288.90", "1288.91"],
+    ["2022071800000002", "TRAN-AMT", "29.24", "29.25"],
   ];
   return (
     <div className="relative rounded-xl border border-line-strong bg-panel shadow-2xl shadow-black/50">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-2 font-mono text-xs text-muted">
-          <span className="h-2 w-2 rounded-full bg-fail" /> INTCALC · original vs AI refactor
+          <span className="h-2 w-2 rounded-full bg-fail" /> CardDemo · nightly batch cycle · change to CBACT04C
         </div>
         <span className="rounded-md bg-fail-bg px-2 py-0.5 font-mono text-xs font-semibold text-fail">FAIL</span>
       </div>
       <div className="grid grid-cols-3 divide-x divide-line border-b border-line text-center">
         <div className="p-3">
-          <div className="font-mono text-lg font-semibold text-fail">27 / 83</div>
-          <div className="text-[11px] text-muted">cases differ</div>
+          <div className="font-mono text-lg font-semibold text-fail">2 / 4</div>
+          <div className="text-[11px] text-muted">jobs differ</div>
         </div>
         <div className="p-3">
-          <div className="font-mono text-lg font-semibold text-money">$288,000</div>
-          <div className="text-[11px] text-muted">misstated per year</div>
+          <div className="font-mono text-lg font-semibold text-money">28</div>
+          <div className="text-[11px] text-muted">account balances changed</div>
         </div>
         <div className="p-3">
-          <div className="font-mono text-lg font-semibold text-pass">3h 15m</div>
-          <div className="text-[11px] text-muted">of manual testing saved</div>
+          <div className="font-mono text-lg font-semibold text-pass">✓ PROD</div>
+          <div className="text-[11px] text-muted">untouched (isolated regions)</div>
         </div>
       </div>
       <table className="w-full font-mono text-xs">
         <thead className="text-left text-faint">
           <tr>
-            <th className="px-4 py-2 font-normal">account</th>
-            <th className="px-2 py-2 text-right font-normal">balance</th>
-            <th className="px-2 py-2 text-right font-normal">rate</th>
-            <th className="px-2 py-2 text-right font-normal">expected</th>
-            <th className="px-4 py-2 text-right font-normal">actual</th>
+            <th className="px-4 py-2 font-normal">record key</th>
+            <th className="px-2 py-2 font-normal">field</th>
+            <th className="px-2 py-2 text-right font-normal">production</th>
+            <th className="px-4 py-2 text-right font-normal">change</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r[0]} className="border-t border-line">
               <td className="px-4 py-2 text-muted">{r[0]}</td>
-              <td className="px-2 py-2 text-right">{r[1]}</td>
-              <td className="px-2 py-2 text-right">{r[2]}</td>
-              <td className="px-2 py-2 text-right text-pass">{r[3]}</td>
-              <td className="px-4 py-2 text-right text-fail">{r[4]}</td>
+              <td className="px-2 py-2">{r[1]}</td>
+              <td className="px-2 py-2 text-right text-pass">{r[2]}</td>
+              <td className="px-4 py-2 text-right text-fail">{r[3]}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <div className="border-t border-line bg-panel-2 px-4 py-3 font-mono text-xs">
-        <span className="text-faint">line 39 · </span>
-        <span className="text-fail line-through decoration-fail/60">COMPUTE WS-INT ROUNDED = …</span>
+        <span className="text-faint">CBACT04C line 464 · </span>
+        <span className="text-faint">COMPUTE WS-MONTHLY-INT</span>
         <span className="text-faint"> → </span>
-        <span className="text-fg">COMPUTE WS-INT = …</span>
-        <div className="mt-1 text-muted">rounding · result truncated where the original rounded</div>
+        <span className="text-fg">COMPUTE WS-MONTHLY-INT ROUNDED</span>
+        <div className="mt-1 text-muted">rounding · result rounded where production truncated</div>
       </div>
     </div>
   );
@@ -108,16 +106,16 @@ export default function Home() {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
-                href="/verify?sample=bug&auto=1"
+                href="/app/carddemo"
                 className="rounded-lg bg-fg px-5 py-3 font-medium text-bg transition hover:bg-fg/90"
               >
-                Run the demo →
+                Open the CardDemo workbench →
               </Link>
               <Link
-                href="/verify"
+                href="/verify?sample=bug&auto=1"
                 className="rounded-lg border border-line-strong bg-panel px-5 py-3 font-medium hover:bg-panel-2"
               >
-                Verify your own change
+                Quick single-program check
               </Link>
             </div>
             <p className="mt-6 font-mono text-xs text-faint">{BRAND.oneLiner}</p>
@@ -126,7 +124,7 @@ export default function Home() {
             <div className="w-full">
               <PreviewCard />
               <p className="mt-3 text-center text-xs text-faint">
-                Real result: an AI refactor that dropped <span className="font-mono">ROUNDED</span>. Hand-written tests passed it.
+                Real result: AWS CardDemo&apos;s batch cycle run in the simulator, production vs a one-word change.
               </p>
             </div>
           </div>

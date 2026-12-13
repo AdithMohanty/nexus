@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 /**
@@ -47,7 +47,14 @@ export class LocalShell implements Shell {
       });
     });
   }
-  async write(p: string, c: string | Buffer) { await mkdir(dirname(this.abs(p)), { recursive: true }); await writeFile(this.abs(p), c); }
+  /** atomic: readers never see a half-written catalog or job record */
+  async write(p: string, c: string | Buffer) {
+    const a = this.abs(p);
+    await mkdir(dirname(a), { recursive: true });
+    const tmp = `${a}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+    await writeFile(tmp, c);
+    await rename(tmp, a);
+  }
   async read(p: string) { try { return await readFile(this.abs(p)); } catch { return null; } }
   async exists(p: string) { try { await stat(this.abs(p)); return true; } catch { return false; } }
   async mkdir(p: string) { await mkdir(this.abs(p), { recursive: true }); }

@@ -34,12 +34,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
             <Link href="/" className="text-sm"><Logo /></Link>
             <div className="flex items-center gap-1 text-sm">
-              <Link href="/verify" className="rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg">Verify</Link>
+              <Link href="/app" className="rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg">Projects</Link>
+              <Link href="/verify" className="hidden rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg sm:inline">Quick verify</Link>
               <Link
-                href="/verify?sample=bug&auto=1"
+                href="/app/carddemo"
                 className="whitespace-nowrap rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:bg-fg/90"
               >
-                Run the demo
+                Open workbench
               </Link>
             </div>
           </nav>

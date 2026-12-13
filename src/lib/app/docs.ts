@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { get, list, put } from "@vercel/blob";
 
@@ -16,7 +16,9 @@ export async function putDoc<T>(path: string, value: T): Promise<void> {
   if (blob()) { await put(`docs/${path}.json`, body, { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true }); return; }
   const f = join(LOCAL, `${path}.json`);
   await mkdir(dirname(f), { recursive: true });
-  await writeFile(f, body);
+  const tmp = `${f}.${Math.random().toString(36).slice(2)}.tmp`;
+  await writeFile(tmp, body);
+  await rename(tmp, f);
 }
 
 export async function getDoc<T>(path: string): Promise<T | null> {
@@ -39,7 +41,7 @@ export async function listDocs<T>(prefix: string): Promise<T[]> {
   }
   const dir = join(LOCAL, prefix);
   const out: T[] = [];
-  for (const f of await readdir(dir).catch(() => [])) if (f.endsWith(".json")) { try { out.push(JSON.parse(await readFile(join(dir, f), "utf8"))); } catch { /* skip */ } }
+  for (const f of await readdir(dir).catch(() => [])) if (f.endsWith(".json") && !f.endsWith(".tmp")) { try { out.push(JSON.parse(await readFile(join(dir, f), "utf8"))); } catch { /* skip */ } }
   return out;
 }
 
