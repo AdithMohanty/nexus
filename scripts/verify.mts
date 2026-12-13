@@ -2,6 +2,7 @@
 // Usage: npx tsx scripts/verify.ts <original.cbl> <modified.cbl> [--sample input.dat] [--no-boundary] [--json]
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { localExecutor } from "../src/lib/exec/local";
+import { sandboxExecutor } from "../src/lib/exec/sandbox";
 import { verifyChange } from "../src/lib/verify";
 
 const args = process.argv.slice(2);
@@ -14,15 +15,18 @@ if (!origPath || !modPath) {
 }
 
 const samplePath = opt("--sample");
+const started = Date.now();
+const executor = flag("--sandbox") ? sandboxExecutor() : localExecutor();
 const run = await verifyChange({
   original: await readFile(origPath, "utf8"),
   modified: await readFile(modPath, "utf8"),
   sampleInput: samplePath ? await readFile(samplePath, "utf8") : undefined,
   includeBoundary: !flag("--no-boundary"),
-  executor: localExecutor(),
+  executor,
   onEvent: flag("--json") ? undefined : (e) => console.error(`  · ${JSON.stringify(e)}`),
-});
+}).finally(() => executor.dispose?.());
 
+if (flag("--sandbox")) console.error(`  sandbox run: ${((Date.now() - started) / 1000).toFixed(1)}s`);
 await mkdir(".runs", { recursive: true });
 await writeFile(`.runs/${run.id}.json`, JSON.stringify(run, null, 2));
 
