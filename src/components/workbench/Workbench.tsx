@@ -66,9 +66,13 @@ export function Workbench(props: {
     setTabs((ts) => (ts.some((x) => key(x) === key(t)) ? ts : [...ts, t]));
     setActive(key(t));
     if (kind === "program" && prodSrc[name] === undefined) {
-      const r = await fetch(`/api/projects/${project}/programs/${name}`);
-      const d = await r.json();
-      setProdSrc((s) => ({ ...s, [name]: r.ok ? d.source : `* could not load ${name}: ${d.error}` }));
+      try {
+        const r = await fetch(`/api/projects/${project}/programs/${name}`);
+        const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+        setProdSrc((s) => ({ ...s, [name]: r.ok && typeof d.source === "string" ? d.source : `      * could not load ${name}: ${d.error ?? "unknown error"}` }));
+      } catch (e) {
+        setProdSrc((s) => ({ ...s, [name]: `      * could not load ${name}: ${(e as Error).message}` }));
+      }
     }
   }, [project, prodSrc]);
 
@@ -81,7 +85,7 @@ export function Workbench(props: {
       if (s) {
         if (Array.isArray(s.tabs)) setTabs(s.tabs);
         if (s.active) setActive(s.active);
-        if (s.drafts) setDrafts(s.drafts);
+        if (s.drafts) setDrafts(Object.fromEntries(Object.entries(s.drafts as Record<string, string>).filter(([, v]) => typeof v === "string" && v.trim())));
         if (!props.initial?.change && typeof s.csId === "string" && (s.csId === "" || props.changeSets.some((c) => c.id === s.csId))) setCsId(s.csId);
         if (props.suites.some((x) => x.id === s.suiteId)) setSuiteId(s.suiteId);
         if (s.panel) setPanel(s.panel);
@@ -123,7 +127,8 @@ export function Workbench(props: {
   const textFor = (t: Tab) => {
     if (t.kind === "copybook") return props.copybooks[t.name] ?? "";
     if (t.kind === "jcl") return props.jcl[t.name] ?? "";
-    return drafts[`${csId}:${t.name}`] ?? cs?.files[t.name] ?? prodSrc[t.name] ?? "";
+    // an empty draft is never a real edit (e.g. typed before the source loaded); fall through to the saved source
+    return drafts[`${csId}:${t.name}`] || cs?.files[t.name] || prodSrc[t.name] || "";
   };
   const dirty = tab?.kind === "program" && drafts[`${csId}:${tab.name}`] !== undefined && drafts[`${csId}:${tab.name}`] !== (cs?.files[tab.name] ?? prodSrc[tab.name]);
   const changed = tab?.kind === "program" && Boolean(cs?.files[tab.name]);
@@ -235,6 +240,7 @@ export function Workbench(props: {
       <div className="wb flex min-w-0 flex-1 flex-col font-sans">
         {/* top bar */}
         <div className="flex items-center gap-4 border-b border-line bg-panel px-3 py-1.5 text-xs">
+          <Link href="/app" className="text-muted hover:text-fg" title="All projects">← Projects</Link>
           <span className="font-semibold uppercase tracking-wider">{props.name}</span>
           <span className="flex items-center gap-1.5 font-mono"><span className={`h-2 w-2 rounded-full ${props.online ? "bg-phosphor" : "bg-line-strong"}`} />PROD {props.online ? "ONLINE" : "NOT STARTED"}</span>
           <label className="ml-auto flex items-center gap-2 text-muted" title="Edits are saved to this change set. Production code is never changed.">

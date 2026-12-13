@@ -37,7 +37,7 @@ export default async function ProjectsPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               {!boot && <BootButton project={m.id} booted={false} />}
-              <Link href={`/app/${m.id}/workbench`} className={boot ? btn.primary : btn.secondary}>Open workbench</Link>
+              <Link href={`/app/${m.id}/workbench`} className={boot ? btn.primary : btn.secondary}>Open IDE</Link>
               <Link href={`/app/${m.id}/verify`} className={btn.secondary}>Verify</Link>
             </div>
           </div>

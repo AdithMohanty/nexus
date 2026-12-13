@@ -22,7 +22,7 @@ export default async function WorkbenchPage({ params, searchParams }: { params: 
     boot ? region(project).then((r) => r.catalog()).catch(() => null) : null,
   ]);
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden">
+    <div className="flex h-screen overflow-hidden">
       <Workbench
         project={project}
         name={a.manifest.name}

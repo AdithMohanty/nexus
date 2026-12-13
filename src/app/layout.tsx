@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BRAND } from "@/lib/brand";
-import { TopNav } from "@/components/app/TopNav";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -13,30 +11,11 @@ export const metadata: Metadata = {
   description: `${BRAND.tagline} Verify AI-generated COBOL changes before they reach production.`,
 };
 
-function Logo() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span aria-hidden className="grid h-6 w-6 place-items-center rounded-md border border-line-strong bg-panel-2">
-        <span className="flex gap-[3px]">
-          <span className="h-3 w-[3px] rounded-sm bg-pass" />
-          <span className="h-3 w-[3px] rounded-sm bg-fg/70" />
-        </span>
-      </span>
-      <span className="font-semibold tracking-tight"><span className="hidden sm:inline">{BRAND.name}</span><span className="sm:hidden">{BRAND.short}</span></span>
-    </span>
-  );
-}
-
+/** No global header: each screen (Projects, IDE, Verify) carries its own navigation. */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}>
-        <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur">
-          <nav className="flex h-14 items-center justify-between px-4 sm:px-6">
-            <Link href="/" className="text-sm"><Logo /></Link>
-            <TopNav />
-          </nav>
-        </header>
         <main>{children}</main>
       </body>
     </html>

@@ -31,7 +31,7 @@ export function VerifyScreen({ project, projectName, suites, suite, history, cha
     <div className="mx-auto max-w-[1600px]">
       <div className="flex flex-wrap items-end gap-4 border-b border-line px-6 pb-3 pt-5">
         <div>
-          <div className="text-xs text-faint">{projectName}</div>
+          <div className="flex gap-3 text-xs"><Link href="/app" className="text-muted hover:text-fg">← Projects</Link><span className="text-faint">{projectName}</span><Link href={`/app/${project}/workbench`} className="text-accent hover:underline">Open IDE →</Link></div>
           <h1 className="text-xl font-semibold tracking-tight">Verify changes</h1>
           <p className="mt-0.5 text-sm text-muted">Every change set is reviewed here before it goes to production: read the code diff, run it against production in isolated TEST regions, and fix anything that differs.</p>
         </div>
@@ -53,7 +53,7 @@ export function VerifyScreen({ project, projectName, suites, suite, history, cha
           <SuiteWorkbench key={`${suite.id}:${history.length}:${changeId}`} project={project} suite={suite} history={history}
             changeSets={changeSets} jobs={jobs} initialChange={changeId} initialRun={initialRun} onChangeId={onChangeId} />
         </div>
-        <aside className="border-line p-6 xl:sticky xl:top-14 xl:h-[calc(100vh-3.5rem)] xl:border-l xl:pl-0 xl:pr-6">
+        <aside className="border-line p-6 xl:sticky xl:top-0 xl:h-screen xl:border-l xl:pl-0 xl:pr-6">
           <div className="flex h-full min-h-[420px] flex-col xl:pl-6">
             <DroidPanel project={project} defaultTask={task} />
           </div>
