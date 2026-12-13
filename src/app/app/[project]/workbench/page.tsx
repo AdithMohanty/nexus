@@ -2,15 +2,15 @@ import { notFound } from "next/navigation";
 import { getProject } from "@/lib/app/projects";
 import { bootState, jobHistory, region } from "@/lib/app/runtime";
 import { changeSets, ensureDefaultSuites } from "@/lib/app/regress";
-import { AgentDock } from "@/components/agent/AgentDock";
 import { Workbench } from "@/components/workbench/Workbench";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Workbench" };
 
-export default async function WorkbenchPage({ params }: { params: Promise<{ project: string }> }) {
+export default async function WorkbenchPage({ params, searchParams }: { params: Promise<{ project: string }>; searchParams: Promise<{ open?: string; job?: string; ds?: string; change?: string }> }) {
   const { project } = await params;
+  const initial = await searchParams;
   let data;
   try { data = await getProject(project); } catch { notFound(); }
   const { files, analysis: a } = data;
@@ -36,8 +36,8 @@ export default async function WorkbenchPage({ params }: { params: Promise<{ proj
         jobs={jobs.map((j) => ({ jobid: j.jobid, jobname: j.jobname, owner: j.owner, retcode: j.retcode, ended: j.ended }))}
         suites={suiteList.map((s) => ({ id: s.id, name: s.name, cases: s.cases.length, jobs: Object.fromEntries(s.cases.map((c) => [c.id, c.job])) }))}
         changeSets={cs.map((c) => ({ id: c.id, name: c.name, files: c.files }))}
+        initial={initial}
       />
-      <AgentDock project={project} />
     </div>
   );
 }

@@ -4,23 +4,23 @@ import { BRAND } from "@/lib/brand";
 const STEPS = [
   {
     n: "01",
-    title: "Agent attacks the change",
-    body: "A Factory droid reads both programs, extracts the record layout from the FD, and generates test data built to make the old and new versions disagree.",
+    title: "Change COBOL in a change set",
+    body: "Edit a program in the workbench, or ask the AI assistant (Claude Haiku 5.5 through Vercel AI Gateway). Production source is never written.",
   },
   {
     n: "02",
-    title: "Sandbox runs both versions",
-    body: "Vercel Sandbox compiles the original and modified COBOL with GnuCOBOL and runs them on byte-identical input in an isolated microVM.",
+    title: "Run production and the change side by side",
+    body: "Vercel Sandbox hosts a simulated z/OS batch region. PROD is cloned into two isolated TEST regions and the real JCL jobs run in both.",
   },
   {
     n: "03",
     title: "Code decides",
-    body: "A deterministic, field-by-field diff produces the verdict and classifies each difference: rounding, truncation, sign, overflow. No model in the loop.",
+    body: "Every data set the jobs write is decoded with its COBOL layout and diffed field by field: rounding, truncation, sign, overflow. No model in the loop.",
   },
   {
     n: "04",
-    title: "A person approves",
-    body: "An audit-ready report with the money impact, the line that caused it, hashes of everything that ran, and a one-click sign-off.",
+    title: "A Factory droid fixes it",
+    body: "The cobol-engineer droid follows the change-and-verify skill: read the diffs, edit the change set, rerun until PASS. A person still approves.",
   },
 ];
 
@@ -113,10 +113,10 @@ export default function Home() {
                 Open the CardDemo workbench →
               </Link>
               <Link
-                href="/verify?sample=bug&auto=1"
+                href="/app"
                 className="rounded-lg border border-line-strong bg-panel px-5 py-3 font-medium hover:bg-panel-2"
               >
-                Quick single-program check
+                Projects and the Factory + Vercel stack
               </Link>
             </div>
             <p className="mt-6 font-mono text-xs text-faint">{BRAND.oneLiner}</p>

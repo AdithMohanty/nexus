@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BRAND } from "@/lib/brand";
+import { TopNav } from "@/components/app/TopNav";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -31,18 +32,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}>
         <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur">
-          <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <nav className="flex h-14 items-center justify-between px-4 sm:px-6">
             <Link href="/" className="text-sm"><Logo /></Link>
-            <div className="flex items-center gap-1 text-sm">
-              <Link href="/app" className="rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg">Projects</Link>
-              <Link href="/verify" className="hidden rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg sm:inline">Quick verify</Link>
-              <Link
-                href="/app/carddemo/workbench"
-                className="whitespace-nowrap rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:bg-fg/90"
-              >
-                Open workbench
-              </Link>
-            </div>
+            <TopNav />
           </nav>
         </header>
         <main>{children}</main>

@@ -67,12 +67,17 @@ Panels map to what exists:
 ## 4. Scope: what to build, cut, keep
 
 ### Build (in order, each shippable alone)
-1. **Workbench screen**: one page with explorer, data sets tree, editor tabs, bottom panel, status bar. Reuse existing components. (~2h)
-2. **Run from the editor**: a **Run tests on this change** button (F5 as a shortcut) runs the selected suite against the open change set; results land in the bottom panel with the progression strip. (~45m)
-3. **Agent approve/deny**: `propose_edit` shows the diff in the agent panel with Approve (save to change set) / Deny. (~45m)
-4. **`===>` command line**: SUBMIT / BROWSE / RUN SUITE / OPEN. Cheap, very on-theme. (~30m)
-5. **Factory, minimal and real**: `AGENTS.md` + one skill `change-and-verify` that calls the workbench API; one recorded `droid exec` run that edits CBACT04C, runs the suite, reads diffs, fixes, reruns. (~1h)
+1. ✅ **Workbench screen**: one page with explorer, data sets tree, editor tabs, bottom panel, status bar. Reuse existing components. (~2h)
+2. ✅ **Run from the editor**: a **Run tests on this change** button (F5 as a shortcut) runs the selected suite against the open change set; results land in the bottom panel with the progression strip. (~45m)
+3. ✅ **Agent approve/deny** (AI SDK tool approvals; not yet exercised live with a model call): `propose_edit` shows the diff in the agent panel with Approve (save to change set) / Deny. (~45m)
+4. ✅ **`===>` command line**: SUBMIT / BROWSE / RUN SUITE / OPEN. Cheap, very on-theme. (~30m)
+5. 🟡 **Factory, minimal and real** (AGENTS.md, change-and-verify skill, cobol-engineer droid, `npm run wb` CLI and in-app Droid console built; recorded run still to do): `AGENTS.md` + one skill `change-and-verify` that calls the workbench API; one recorded `droid exec` run that edits CBACT04C, runs the suite, reads diffs, fixes, reruns. (~1h)
 6. **Deploy**: Blob store + preview. Use the **local simulator** for the demo recording if Sandbox boot isn't solid in time; say so in the submission. (~45m)
+
+### Added in v2 build
+- Retro-HUD theme for the workbench (IBM Plex, phosphor/ion palette, boot sequence, scan sweep), scoped to `.hud`.
+- Vercel panel: live platform status (`/api/platform`), Sandbox probe, AI Gateway token/cost meter vs the $50 budget, Blob/local storage.
+- Droid console: launches `droid exec` on Haiku 5.5 via AI Gateway, live timeline, stop, replay, save as demo recording (`projects/<id>/droid-runs/`).
 
 ### Cut (not worth it now)
 - Separate marketing-style pages for Programs / Jobs / Data sets / Suites (keep as deep links, stop extending them).

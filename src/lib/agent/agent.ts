@@ -1,11 +1,12 @@
 import { ToolLoopAgent, isStepCount, tool } from "ai";
 import { z } from "zod";
 import { getProject, layoutForDsn, programDetail } from "../app/projects";
-import { changeSets, ensureDefaultSuites, runs, runSuite, suites, type SuiteRun } from "../app/regress";
+import { changeSets, ensureDefaultSuites, runs, runSuite, suites } from "../app/regress";
 import { getShell, loadLibrary, region } from "../app/runtime";
 import { buildLoadLibrary } from "../zsim/system";
 import { numericValue, sliceField } from "../layout/record";
 import { newId } from "../app/docs";
+import { compactRun } from "../app/summary";
 
 /**
  * The workbench agent. It works through the same services a developer uses in the UI:
@@ -17,21 +18,6 @@ import { newId } from "../app/docs";
 export const AGENT_MODEL = process.env.AGENT_MODEL ?? "anthropic/claude-haiku-5.5";
 
 export type AgentContext = { path?: string; changeSetId?: string; program?: string; suiteId?: string };
-
-const compactRun = (r: SuiteRun) => ({
-  runId: r.id, suiteId: r.suiteId, suite: r.suiteName, status: r.status, counts: r.counts,
-  change: r.changeSetName ?? "production (no change)", changedPrograms: r.changedPrograms,
-  prodUntouched: r.prod.unchanged,
-  compileErrors: r.compile.filter((c) => !c.ok).map((c) => ({ program: c.program, listing: c.listing.slice(0, 1500) })),
-  cases: r.cases.map((c) => ({
-    job: c.job, status: c.status, retcode: `${c.baseline.retcode} → ${c.change.retcode}`, message: c.message,
-    datasets: c.datasets.map((d) => ({
-      dsn: d.dsn, layout: d.layout, changed: d.changed, added: d.added, removed: d.removed, of: d.baseline, classes: d.classes,
-      examples: d.samples.slice(0, 4).map((s) => ({ key: s.key, fields: s.fields.slice(0, 4).map((f) => `${f.field}: ${f.expected} → ${f.actual} (${f.diffClass}${f.detail ? `: ${f.detail}` : ""})`) })),
-    })),
-    sysoutDiffers: !c.sysout.same,
-  })),
-});
 
 export function createWorkbenchAgent(projectId: string, ctx: AgentContext) {
   const tools = {
@@ -156,7 +142,7 @@ export function createWorkbenchAgent(projectId: string, ctx: AgentContext) {
         const missing = cases.filter((c) => !files.jcl[c.job.toUpperCase()]).map((c) => c.job);
         if (missing.length) return { error: `no JCL member: ${missing.join(", ")}` };
         const s = await suites.create(projectId, { name, description, cases: cases.map((c) => ({ name: c.job.toUpperCase(), job: c.job.toUpperCase(), description: c.description })) });
-        return { suiteId: s.id, name: s.name, cases: s.cases.map((c) => c.job), url: `/app/${projectId}/suites/${s.id}` };
+        return { suiteId: s.id, name: s.name, cases: s.cases.map((c) => c.job), url: `/app/${projectId}/verify?suite=${s.id}` };
       },
     }),
 
@@ -167,7 +153,7 @@ export function createWorkbenchAgent(projectId: string, ctx: AgentContext) {
         let caseIds: string[] | undefined;
         if (onlyFailedFromRunId) caseIds = (await runs.get(projectId, suiteId, onlyFailedFromRunId))?.cases.filter((c) => c.status !== "pass").map((c) => c.caseId);
         const r = await runSuite(projectId, suiteId, { changeSetId, caseIds });
-        return { ...compactRun(r), url: `/app/${projectId}/suites/${suiteId}?run=${r.id}${changeSetId ? `&change=${changeSetId}` : ""}` };
+        return { ...compactRun(r), url: `/app/${projectId}/verify?suite=${suiteId}&run=${r.id}${changeSetId ? `&change=${changeSetId}` : ""}` };
       },
     }),
 
@@ -209,7 +195,7 @@ export function createWorkbenchAgent(projectId: string, ctx: AgentContext) {
         await changeSets.save(cs);
         const lib = await buildLoadLibrary(await getShell(), { sources: { [name]: next }, copybooks: files.copybooks });
         const c = lib.programs[name];
-        return { changeSetId: cs.id, changeSet: cs.name, program: name, compiles: c?.ok ?? false, listing: (c?.listing ?? "").slice(0, 1200), url: `/app/${projectId}/changes/${cs.id}?program=${name}` };
+        return { changeSetId: cs.id, changeSet: cs.name, program: name, compiles: c?.ok ?? false, listing: (c?.listing ?? "").slice(0, 1200), url: `/app/${projectId}/verify?change=${cs.id}` };
       },
     }),
   };
@@ -227,5 +213,7 @@ How you work:
 
 Current screen: ${ctx.path ?? "unknown"}${ctx.program ? `; program open: ${ctx.program}` : ""}${ctx.changeSetId ? `; change set open: ${ctx.changeSetId}` : ""}${ctx.suiteId ? `; suite open: ${ctx.suiteId}` : ""}.`;
 
-  return new ToolLoopAgent({ model: AGENT_MODEL, instructions, tools, stopWhen: isStepCount(8) });
+  return new ToolLoopAgent({
+    model: AGENT_MODEL, instructions, tools, stopWhen: isStepCount(8),
+  });
 }

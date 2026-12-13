@@ -5,14 +5,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
+import { StackChip, usePlatform, type StackPart } from "@/components/process/Stack";
 
 /**
- * Agentic mode: a dock on every project page. The agent works through the same
- * services as the UI (analysis, suites, change sets) and links to what it creates.
+ * The assistant panel docked on the right of the workbench. It is opened from the workbench
+ * (the "Ask AI" button, F9, or an "Ask AI" action next to a file or a failing run), never from a
+ * floating button. The agent works through the same services as the UI and links to what it creates.
+ * Each tool step shows which Vercel component is doing the work.
  */
 
 const SUGGESTIONS = [
-  "Test the interest calculation feature",
   "What does the nightly batch cycle do, job by job?",
   "Where is ACCT-CURR-BAL updated, and by which jobs?",
   "Change monthly interest to round instead of truncate, then test it",
@@ -29,6 +31,14 @@ const TOOL_LABEL: Record<string, string> = {
   run_suite: "Running suite in TEST regions",
   latest_results: "Reading results",
   propose_edit: "Editing COBOL in a change set",
+};
+
+/** Which platform component does the work for each agent tool (shown while it runs). */
+const TOOL_STACK: Record<string, StackPart[]> = {
+  run_suite: ["sandbox", "engine"],
+  propose_edit: ["blob", "gnucobol"],
+  create_suite: ["blob"],
+  sample_dataset: ["sandbox"],
 };
 
 function Markdownish({ text }: { text: string }) {
@@ -62,7 +72,7 @@ function Markdownish({ text }: { text: string }) {
 
 type ToolPart = { type: string; state: string; input?: Record<string, unknown>; output?: Record<string, unknown>; errorText?: string; toolCallId: string };
 
-function ToolCard({ part }: { part: ToolPart }) {
+function ToolCard({ part, platform }: { part: ToolPart; platform: ReturnType<typeof usePlatform> }) {
   const name = part.type.replace(/^tool-/, "");
   const done = part.state === "output-available";
   const failed = part.state === "output-error" || Boolean(part.output?.error);
@@ -74,6 +84,7 @@ function ToolCard({ part }: { part: ToolPart }) {
         {!done && !failed ? <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" /> : <span className={`h-1.5 w-1.5 rounded-full ${failed ? "bg-fail" : "bg-pass"}`} />}
         <span className="text-fg">{TOOL_LABEL[name] ?? name}</span>
         {arg && <span className="truncate font-mono text-faint">{String(arg)}</span>}
+        <span className="ml-auto flex gap-1">{(TOOL_STACK[name] ?? []).map((p) => <StackChip key={p} part={p} platform={platform} active={!done} />)}</span>
       </div>
       {failed && <div className="mt-1 text-fail">{String(o.error ?? part.errorText ?? "failed")}</div>}
       {done && name === "run_suite" && !o.error && (
@@ -81,30 +92,29 @@ function ToolCard({ part }: { part: ToolPart }) {
           <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${o.status === "pass" ? "bg-pass-bg text-pass" : "bg-fail-bg text-fail"}`}>{String(o.status).toUpperCase()}</span>
           <span className="text-muted">{(o.counts as { pass: number })?.pass}/{(o.cases as unknown[])?.length} jobs passed · {String(o.change)}</span>
           {o.prodUntouched ? <span className="text-pass">PROD untouched</span> : null}
-          {typeof o.url === "string" && <Link href={o.url} className="ml-auto text-accent hover:underline">Open run →</Link>}
+          {typeof o.url === "string" && <Link href={o.url} className="ml-auto text-accent hover:underline">Open in Verify →</Link>}
         </div>
       )}
       {done && (name === "create_suite" || name === "propose_edit") && typeof o.url === "string" && (
         <div className="mt-1.5 flex items-center gap-2">
           {name === "propose_edit" && <span className={o.compiles ? "text-pass" : "text-fail"}>{o.compiles ? "✓ compiles" : "✗ compile errors"}</span>}
           <span className="text-muted">{String(o.changeSet ?? o.name ?? "")}</span>
-          <Link href={o.url} className="ml-auto text-accent hover:underline">{name === "propose_edit" ? "Review diff →" : "Open suite →"}</Link>
+          <Link href={o.url} className="ml-auto text-accent hover:underline">{name === "propose_edit" ? "Verify it →" : "Open in Verify →"}</Link>
         </div>
       )}
     </div>
   );
 }
 
-export function AgentDock({ project }: { project: string }) {
+type Meta = { model?: string; inputTokens?: number; outputTokens?: number; costUSD?: number };
+
+export function AgentDock({ project, onClose, ask }: { project: string; onClose: () => void; ask?: { text: string; n: number } | null }) {
   const path = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const platform = usePlatform();
   const [input, setInput] = useState("");
   const ctx = useRef<{ changeSetId?: string; program?: string }>({});
   const end = useRef<HTMLDivElement>(null);
-
-  useEffect(() => { try { setOpen(localStorage.getItem("agentic") === "1"); } catch { /* storage unavailable */ } }, []);
-  const toggle = () => setOpen((o) => { try { localStorage.setItem("agentic", o ? "0" : "1"); } catch { /* ignore */ } return !o; });
 
   useEffect(() => {
     const h = (e: Event) => { ctx.current = { ...ctx.current, ...(e as CustomEvent).detail }; };
@@ -114,45 +124,51 @@ export function AgentDock({ project }: { project: string }) {
 
   const transport = useMemo(() => new DefaultChatTransport({
     api: `/api/projects/${project}/agent`,
-    body: () => {
-      const suite = path.match(/\/suites\/([^/?]+)/)?.[1];
-      const change = path.match(/\/changes\/([^/?]+)/)?.[1];
-      const program = path.match(/\/programs\/([^/?]+)/)?.[1];
-      return { context: { path, suiteId: suite, changeSetId: change ?? ctx.current.changeSetId, program: program ?? ctx.current.program } };
-    },
+    body: () => ({ context: { path, changeSetId: ctx.current.changeSetId, program: ctx.current.program } }),
   }), [project, path]);
 
   const { messages, sendMessage, status, stop, error } = useChat({ transport });
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages]);
-  // refresh server-rendered pages after the agent creates or runs something
+  // refresh server-rendered data after the agent creates or runs something
   const lastDone = messages.at(-1)?.parts.filter((p) => p.type.startsWith("tool-") && (p as unknown as ToolPart).state === "output-available").length ?? 0;
   useEffect(() => { if (lastDone && !busy) router.refresh(); }, [lastDone, busy, router]);
 
   const send = (text: string) => { if (!text.trim() || busy) return; sendMessage({ text }); setInput(""); };
 
-  if (!open) {
-    return (
-      <button onClick={toggle} className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full border border-line-strong bg-panel px-4 py-2.5 text-sm shadow-2xl shadow-black/50 hover:bg-panel-2">
-        <span className="h-2 w-2 rounded-full bg-accent" /> Agentic mode
-      </button>
-    );
-  }
+  // "Ask AI" actions elsewhere in the workbench ("Explain", "Ask AI why") send a prompt here
+  const sent = useRef(0);
+  useEffect(() => {
+    if (!ask || ask.n === sent.current || busy) return;
+    sent.current = ask.n;
+    sendMessage({ text: ask.text });
+  }, [ask, busy, sendMessage]);
+
+  const usage = messages.reduce((a, m) => {
+    const md = (m.metadata ?? {}) as Meta;
+    return { tokens: a.tokens + (md.inputTokens ?? 0) + (md.outputTokens ?? 0), cost: a.cost + (md.costUSD ?? 0) };
+  }, { tokens: 0, cost: 0 });
 
   return (
-    <aside className="sticky top-14 flex h-[calc(100vh-3.5rem)] w-[400px] shrink-0 flex-col border-l border-line bg-panel/60">
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <div>
-          <div className="text-sm font-medium">Workbench agent</div>
-          <div className="text-[11px] text-faint">Reads code · builds and runs suites · edits in change sets</div>
+    <aside className="flex w-[380px] shrink-0 flex-col border-l border-line bg-panel/60">
+      <div className="border-b border-line px-4 py-2.5">
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-medium">AI assistant</div>
+          <button onClick={onClose} title="Close (F9)" className="text-xs text-muted hover:text-fg">Close ✕</button>
         </div>
-        <button onClick={toggle} className="text-xs text-muted hover:text-fg">Classic mode ✕</button>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          <StackChip part="gateway" platform={platform} active={busy} />
+          <StackChip part="aisdk" platform={platform} active={busy} />
+          <span className="ml-auto font-mono text-[10px] text-faint" title="Tokens and estimated AI Gateway cost for this conversation">
+            {(platform?.gateway.model ?? "anthropic/claude-haiku-5.5").replace("anthropic/", "")}{usage.tokens ? ` · ${(usage.tokens / 1000).toFixed(1)}k tok · $${usage.cost.toFixed(4)}` : ""}
+          </span>
+        </div>
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {!messages.length && (
           <div className="space-y-3">
-            <p className="text-sm text-muted">Ask about the system, or tell the agent what to test or change. Verdicts always come from running jobs in isolated TEST regions, never from the model.</p>
+            <p className="text-sm text-muted">Ask about the system, or tell the assistant what to change. Edits go into a change set; the verdict always comes from running jobs in TEST regions, never from the model.</p>
             {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="block w-full rounded-lg border border-line px-3 py-2 text-left text-sm text-muted hover:border-line-strong hover:text-fg">{s}</button>)}
           </div>
         )}
@@ -160,18 +176,18 @@ export function AgentDock({ project }: { project: string }) {
           <div key={m.id} className={m.role === "user" ? "ml-8 rounded-xl bg-panel-2 px-3 py-2 text-sm" : "space-y-2"}>
             {m.parts.map((p, i) => {
               if (p.type === "text") return m.role === "user" ? <p key={i}>{p.text}</p> : <Markdownish key={i} text={p.text} />;
-              if (p.type.startsWith("tool-")) return <ToolCard key={i} part={p as unknown as ToolPart} />;
+              if (p.type.startsWith("tool-")) return <ToolCard key={i} part={p as unknown as ToolPart} platform={platform} />;
               return null;
             })}
           </div>
         ))}
-        {status === "submitted" && <div className="flex items-center gap-2 text-xs text-faint"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />thinking…</div>}
+        {status === "submitted" && <div className="flex items-center gap-2 text-xs text-faint"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />Sending to {platform?.gateway.model ?? "the model"} through Vercel AI Gateway…</div>}
         {error && <div className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-xs text-fail">{error.message}</div>}
         <div ref={end} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="border-t border-line p-3">
         <div className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. test the transaction posting feature" className="min-w-0 flex-1 rounded-lg border border-line-strong bg-panel-2 px-3 py-2 text-sm outline-none focus:border-accent" />
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. why does INTCALC differ?" className="min-w-0 flex-1 rounded-lg border border-line-strong bg-panel-2 px-3 py-2 text-sm outline-none focus:border-accent" />
           {busy ? <button type="button" onClick={() => stop()} className="rounded-lg border border-line-strong px-3 text-sm">Stop</button>
             : <button type="submit" disabled={!input.trim()} className="rounded-lg bg-fg px-3 text-sm font-medium text-bg disabled:opacity-40">Send</button>}
         </div>

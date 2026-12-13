@@ -1,18 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CaseOutcome, DatasetDiff, Suite, SuiteRun } from "@/lib/app/regress";
 import { Badge, btn, Retcode } from "@/components/ui";
+import { RunPipeline, usePlatform, type PipelineState, type RunEvent } from "@/components/process/Stack";
 
 type CS = { id: string; name: string; programs: string[] };
 type Live = { stage: string[]; cases: Record<string, { baseline?: string; change?: string; status?: CaseOutcome["status"]; diffs?: number }> };
 
 const tone = (s?: string) => (s === "pass" ? "pass" : s === "fail" || s === "error" ? "fail" : "neutral") as "pass" | "fail" | "neutral";
 
-export function SuiteWorkbench({ project, suite: initialSuite, history, changeSets, jobs, initialChange, initialRun }: {
-  project: string; suite: Suite; history: SuiteRun[]; changeSets: CS[]; jobs: { name: string; description: string }[]; initialChange?: string; initialRun?: string;
+export function SuiteWorkbench({ project, suite: initialSuite, history, changeSets, jobs, initialChange, initialRun, onChangeId }: {
+  project: string; suite: Suite; history: SuiteRun[]; changeSets: CS[]; jobs: { name: string; description: string }[]; initialChange?: string; initialRun?: string; onChangeId?: (id: string) => void;
 }) {
   const router = useRouter();
   const [suite, setSuite] = useState(initialSuite);
@@ -20,6 +21,9 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
   const [runId, setRunId] = useState(initialRun ?? history.at(-1)?.id);
   const [changeId, setChangeId] = useState(initialChange ?? history.at(-1)?.changeSetId ?? "");
   const [live, setLive] = useState<Live | null>(null);
+  const [pipe, setPipe] = useState<PipelineState>({ idle: true, events: [], total: initialSuite.cases.length });
+  const platform = usePlatform();
+  useEffect(() => { onChangeId?.(changeId); }, [changeId, onChangeId]);
   const [err, setErr] = useState<string | null>(null);
   const [caseId, setCaseId] = useState<string | undefined>();
   const [openDs, setOpenDs] = useState<string | null>(null);
@@ -47,6 +51,7 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
   const start = async (caseIds?: string[]) => {
     setErr(null);
     setLive({ stage: [], cases: {} });
+    setPipe({ events: [], total: caseIds?.length ?? suite.cases.length });
     const res = await fetch(`/api/projects/${project}/suites/${suite.id}/run`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ changeSetId: changeId || undefined, caseIds }),
@@ -65,6 +70,7 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
         const ev = chunk.match(/^event: (.*)$/m)?.[1];
         const data = JSON.parse(chunk.match(/^data: (.*)$/m)?.[1] ?? "{}");
         if (ev === "progress") {
+          setPipe((p) => ({ ...p, events: [...p.events, data as RunEvent] }));
           setLive((l) => {
             const n: Live = { stage: [...(l?.stage ?? [])], cases: { ...(l?.cases ?? {}) } };
             if (data.type === "stage") n.stage.push(data.text);
@@ -74,7 +80,8 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
           });
         } else if (ev === "result") {
           setRuns((r) => [...r, data]); setRunId(data.id); setCaseId(undefined); setOpenDs(null);
-        } else if (ev === "error") setErr(data.error);
+          setPipe((p) => ({ ...p, done: { status: data.status, prodUntouched: data.prod.unchanged } }));
+        } else if (ev === "error") { setErr(data.error); setPipe((p) => ({ ...p, error: data.error })); }
       }
     }
     setLive(null);
@@ -85,7 +92,7 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
     if (!run) return;
     const r = await fetch(`/api/projects/${project}/suites`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ name: `${suite.name} · failures`, description: `Cases that failed in run ${run.id}${run.changeSetName ? ` with "${run.changeSetName}"` : ""}, plus the jobs that feed them.`, fromRun: { suiteId: suite.id, runId: run.id } }) });
-    if (r.ok) { const s = await r.json(); router.push(`/app/${project}/suites/${s.id}${changeId ? `?change=${changeId}` : ""}`); }
+    if (r.ok) { const s = await r.json(); router.push(`/app/${project}/verify?suite=${s.id}${changeId ? `&change=${changeId}` : ""}`); }
   };
 
   const saveCases = async (cases: Suite["cases"]) => {
@@ -105,7 +112,6 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
           <option value="">Production sources (no change)</option>
           {changeSets.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.programs.join(", ") || "no programs"})</option>)}
         </select>
-        {changeId && <Link href={`/app/${project}/changes/${changeId}`} className="text-xs text-muted hover:text-fg">open change →</Link>}
         <div className="ml-auto flex flex-wrap gap-2">
           <button onClick={() => start()} disabled={running} className={btn.primary}>{running ? "Running…" : "Run suite"}</button>
           <button onClick={() => start(failedIds)} disabled={running || !failedIds.length} className={btn.secondary}>Rerun failed ({failedIds.length})</button>
@@ -113,6 +119,12 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
         </div>
       </div>
       {err && <p className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-sm text-fail">{err}</p>}
+
+      {/* what happens when the suite runs, lit up live */}
+      <section className="rounded-xl border border-line bg-panel p-3">
+        <div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-fg">{running ? "Running now" : pipe.done ? "Last run" : "What happens when you press Run suite"}</span><span className="text-faint">hover a tag to see which Vercel component does the step</span></div>
+        <RunPipeline state={pipe} platform={platform} />
+      </section>
 
       {/* progression */}
       <section className="rounded-xl border border-line bg-panel">
@@ -295,7 +307,7 @@ function DatasetRow({ d, open, onToggle, project }: { d: DatasetDiff; open: bool
               )))}
             </tbody>
           </table>
-          <div className="px-4 py-2 text-[11px] text-faint">Showing up to 25 records. <Link href={`/app/${project}/datasets/${encodeURIComponent(d.dsn.replace(/\.G\d{4}V00$/, ""))}`} className="hover:text-fg">Browse the PROD copy →</Link></div>
+          <div className="px-4 py-2 text-[11px] text-faint">Showing up to 25 records. <Link href={`/app/${project}/workbench?ds=${encodeURIComponent(d.dsn.replace(/\.G\d{4}V00$/, ""))}`} className="hover:text-fg">Browse the PROD copy in the workbench →</Link></div>
         </div>
       )}
     </li>
