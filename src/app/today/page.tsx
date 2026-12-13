@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { btn } from "@/components/ui";
 
 export const metadata = { title: "Today" };
@@ -128,7 +127,8 @@ export default function TodayPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-faint">Step times are our estimate of a typical manual check, not a measurement.</p>
-        <Link href="/app" className={btn.primary}>Now with the verifier →</Link>
+        {/* Full page load on purpose: a client-side transition can stall in dev while /app compiles. */}
+        <a href="/app" className={btn.primary}>Now with Nexus →</a>
       </div>
     </div>
   );

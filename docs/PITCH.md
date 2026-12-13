@@ -15,7 +15,7 @@ Format follows the [builder guide](https://sleigh-backlog-deck.vercel.app/guide)
 > running the old and new program, and comparing printouts line by line. It takes hours per change,
 > and it's where modernization stalls.
 >
-> So we built the check. We run a real mainframe batch system, AWS CardDemo, 31 COBOL programs and
+> So we built Nexus, the check. We run a real mainframe batch system, AWS CardDemo, 31 COBOL programs and
 > 38 JCL jobs, on a simulated mainframe inside Vercel Sandbox. When you change a program, we clone
 > production into test regions, run the old and new code side by side, and diff every data set they
 > write, field by field.
@@ -24,9 +24,11 @@ Format follows the [builder guide](https://sleigh-backlog-deck.vercel.app/guide)
 > fix the change and rerun until it passes. And a person still approves it before anything reaches
 > production.
 
+**Name:** Nexus
+
 **One-liner:** AI writes the COBOL change. The mainframe runs it. Code decides. A person approves.
 
-**Tagline for the submission card:** *A COBOL change verifier: run production and your change side by
+**Tagline for the submission card:** *Nexus is a COBOL change verifier: run production and your change side by
 side on a simulated mainframe and see every field that moved.*
 
 ---
@@ -72,7 +74,7 @@ never its own judgment. Put the video timestamp in the description (see §5, 1:3
 
 Fields from guide section 06. Fill the `TODO`s before 5:35.
 
-- **Project name:** COBOL Change Verifier
+- **Project name:** Nexus
 - **Roster:** TODO (1–4 builders)
 - **Deployment:** TODO (Vercel URL, tested signed out)
 - **Video:** TODO (YouTube, Public or Unlisted, ≤ 3:00)
@@ -131,7 +133,7 @@ save a local copy of the best run in case the live demo stalls.
 ## 6. The "Today" screen (first 15 seconds)
 
 Built: **`/today`** ([src/app/today/page.tsx](../src/app/today/page.tsx)). Static, no interaction, fits one
-1440×900 screen; its "Now with the verifier →" button goes to Projects, which is the 0:15 cut.
+1440×900 screen; its "Now with Nexus →" button goes to Projects, which is the 0:15 cut.
 Its job is to make the before-state obvious in one glance. Layout sketch:
 
 ```

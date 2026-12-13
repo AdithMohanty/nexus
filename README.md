@@ -1,4 +1,6 @@
-# COBOL Change Verifier
+# Nexus
+
+*A COBOL change verifier.*
 
 **The verification layer for agentic mainframe modernization.**
 Verify AI-generated COBOL changes before they reach production.

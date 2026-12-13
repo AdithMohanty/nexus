@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## What this is
-A **COBOL change verifier and workbench**. It runs a real mainframe batch system (AWS CardDemo:
+**Nexus**, a **COBOL change verifier and workbench**. It runs a real mainframe batch system (AWS CardDemo:
 31 COBOL programs, 38 JCL jobs, VSAM KSDS + alternate indexes, GDGs) on **zsim**, a simulated
 z/OS batch environment (JCL, IDCAMS, SORT, IEBGENER, PROCs) compiled with **GnuCOBOL**.
 
