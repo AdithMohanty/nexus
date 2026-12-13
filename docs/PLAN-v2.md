@@ -1,12 +1,17 @@
-# Plan v2: one IDE, the highest-value features, low credit use
+# Plan v2: one workbench screen, the highest-value features, low credit use
 
 Status: plan only. Nothing in this file is built yet unless marked ✅.
 Supersedes the task list in PLAN.md. The engine work in SPEC.md stays; the UI and scope change.
 
 ## 1. Goal
-One screen that feels like a mainframe developer's IDE: files, data sets, jobs, an editor,
-a terminal-style output pane and an agent, all on the CardDemo project. Retro (green-screen /
-ISPF cues) but modern. Everything we built is reachable from this one screen.
+One **browser screen** (a single page, not an app shell or desktop app) with an IDE-style
+layout: files, data sets, jobs, an editor, an output pane and an agent, all on the CardDemo
+project. Retro (green-screen / ISPF cues) but modern. Everything we built is reachable from it.
+Browser only for now; a desktop app can come later.
+
+Intuitive first: every action is a clearly labeled button that says what it does
+("Run tests on this change", "Submit job", "Approve edit", "Open data set"). Keyboard
+shortcuts and the command line are extras, never the only way to do something.
 
 The layout is inspired by IDE-style mainframe tools (three columns: explorer, workspace,
 assistant). The look is our own: no copying another product's name, logo or design.
@@ -18,8 +23,9 @@ assistant). The look is our own: no copying another product's name, logo or desi
 - APIs: jobs, suites (run/stream, from failures), change sets, compile, agent.
 - In-app agent (AI SDK + AI Gateway) and Droid CLI via AI Gateway both verified.
 
-## 3. The IDE layout (the one new UI)
-Route: `/ide/carddemo` (becomes the default; old pages stay as deep links).
+## 3. The workbench screen (the one new UI)
+Route: `/app/carddemo/workbench`, linked as the main entry from the landing page and project
+overview. It is one page; the existing pages stay as deep links, not extended further.
 
 ```
 ┌ top bar ── CardDemo · CARDSYS · PROD ● online · change set ▾ · Classic | Agentic ─────────┐
@@ -53,13 +59,16 @@ Panels map to what exists:
   panel (accepts `SUBMIT INTCALC`, `BROWSE <dsn>`, `RUN SUITE NIGHTLY`), F-key hint bar
   (F3=Close F5=Run F6=Diff F9=Agent), status-colored job rows like SDSF.
 - Subtle scanline/grid texture only on the terminal pane. No CRT gimmicks elsewhere.
-- Modern bits: tabs, resizable panes, command palette (⌘K), inline diffs, smooth live run log.
+- Modern bits: tabs, resizable panes, inline diffs, smooth live run log.
+- Intuitive: primary action per panel is one obvious button (editor: **Run tests on this
+  change**; job: **Submit job**; data set: **Open**; agent edit: **Approve** / **Deny**).
+  Empty states explain the next step. Tooltips on every icon. No hidden-only features.
 
 ## 4. Scope: what to build, cut, keep
 
 ### Build (in order, each shippable alone)
-1. **IDE shell** with explorer, data sets tree, editor tabs, bottom panel, status bar. Reuse existing components. (~2h)
-2. **Run from the editor**: F5 runs the selected suite against the open change set; results land in the bottom panel with the progression strip. (~45m)
+1. **Workbench screen**: one page with explorer, data sets tree, editor tabs, bottom panel, status bar. Reuse existing components. (~2h)
+2. **Run from the editor**: a **Run tests on this change** button (F5 as a shortcut) runs the selected suite against the open change set; results land in the bottom panel with the progression strip. (~45m)
 3. **Agent approve/deny**: `propose_edit` shows the diff in the agent panel with Approve (save to change set) / Deny. (~45m)
 4. **`===>` command line**: SUBMIT / BROWSE / RUN SUITE / OPEN. Cheap, very on-theme. (~30m)
 5. **Factory, minimal and real**: `AGENTS.md` + one skill `change-and-verify` that calls the workbench API; one recorded `droid exec` run that edits CBACT04C, runs the suite, reads diffs, fixes, reruns. (~1h)
@@ -78,11 +87,14 @@ Simulator, regression runner, analysis, APIs, CardDemo bundle, tests.
 
 ## 5. Credit budget (AI Gateway $50)
 Model calls happen only in the agent panel and droid runs. Everything else is free compute.
-- Default in-app agent model: `anthropic/claude-haiku-5.5` for Q&A; switch to
-  `anthropic/claude-sonnet-5.5` only for edit + verify tasks. (env `AGENT_MODEL`)
+- **One model everywhere: `anthropic/claude-haiku-5.5`**, the cheapest capable model on the
+  Gateway ($0.10 / M input, $0.50 / M output; Sonnet 5.5 is $2 / $10, 20× more).
+  In-app agent via `AGENT_MODEL`; Droid via a Haiku entry in `~/.factory/settings.json`
+  `customModels` and `droid exec -m anthropic/claude-haiku-5.5`.
+- Upgrade to Sonnet only if Haiku fails a specific task in rehearsal, and only for that task.
 - Agent step cap 16 → **8**; tool outputs already compact; keep it that way.
 - Development: test the agent with at most a handful of short prompts; no long sessions.
-- Droid: one rehearsal run + one recorded run, `-m anthropic/claude-sonnet-5.5`, `--auto low`.
+- Droid: one rehearsal run + one recorded run, `-m anthropic/claude-haiku-5.5`, `--auto low`.
 - **Freeze ≥ $20 for demo day.** Check spend in the Vercel AI Gateway dashboard before recording.
 - Demo safety: record the agent and droid runs once; in the live demo, replay/show the
   recorded run if credits or network are tight. The deterministic parts (suite run, diffs,
@@ -97,5 +109,5 @@ Model calls happen only in the agent panel and droid runs. Everything else is fr
 2:40 Factory = engineers (droid + skill), Vercel = environment (Sandbox, Gateway, hosting). Roadmap: z/OSMF to real test LPARs.
 
 ## 7. Later (after the hackathon)
-z/OSMF connector, CICS/Db2 coverage, Droid SDK in-app, GitHub PR checks with Droid Exec,
+Desktop application, z/OSMF connector, CICS/Db2 coverage, Droid SDK in-app, GitHub PR checks with Droid Exec,
 Missions with validator droids, multi-project import, auth.
