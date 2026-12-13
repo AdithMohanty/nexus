@@ -148,7 +148,7 @@ export function ReportView({ run, rows, highlights }: { run: Run; rows: DiffRow[
           )}
           {run.dropped.length > 0 && (
             <details className="mt-4 text-xs">
-              <summary className="cursor-pointer text-muted">{run.dropped.length} generated record(s) rejected by layout validation</summary>
+              <summary className="cursor-pointer text-muted">{run.dropped.length} test record(s) rejected by layout validation</summary>
               <ul className="mt-2 space-y-1 font-mono text-faint">
                 {run.dropped.slice(0, 20).map((d, k) => <li key={k}>{JSON.stringify(d.record)} — {d.why}</li>)}
               </ul>

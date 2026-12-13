@@ -41,7 +41,8 @@ if (flag("--json")) {
     console.log(`  case ${r.caseId} [${c?.source}: ${c?.reason}]  ${r.outcome}  ${r.diffs.map((d) => `${d.field} ${d.expected} → ${d.actual} (${d.diffClass})`).join("; ")}`);
   }
   console.log(`time saved ${i.timeSavedMinutes} min (${i.percentFaster}% faster) · money saved $${i.moneySavedUsd} · $${i.annualSavedUsd.toLocaleString()}/yr`);
-  if (i.atRisk) console.log(`at risk: $${i.atRisk.perYearUsd.toLocaleString()}/yr = ${i.atRisk.formula}`);
+  if (i.atRisk?.kind === "corruption") console.log(`values corrupted: up to $${i.atRisk.perRecordUsd.toLocaleString()} on a single record`);
+  if (i.atRisk?.perYearUsd) console.log(`at risk: $${i.atRisk.perYearUsd.toLocaleString()}/yr = ${i.atRisk.formula}`);
   if (run.warnings.length) console.log(`warnings: ${run.warnings.join("; ")}`);
   console.log(`report: .runs/${run.id}.json  compiler: ${run.env.compiler}`);
 }

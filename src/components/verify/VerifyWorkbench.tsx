@@ -19,7 +19,7 @@ const STEPS: { key: StepKey; label: string }[] = [
 
 type LogLine = { t: number; text: string; tone?: "ok" | "fail" | "muted" | "money" };
 
-type ResultLite = { id: string; verdict: "PASS" | "FAIL"; summary: { failed: number; total: number }; impact: { atRisk?: { perYearUsd: number } } };
+type ResultLite = { id: string; verdict: "PASS" | "FAIL"; summary: { failed: number; total: number }; impact: { atRisk?: { kind: "systematic" | "corruption"; perRecordUsd: number; perYearUsd?: number } } };
 
 export function VerifyWorkbench({ samples, initialSampleId, autoRun }: { samples: SampleProps[]; initialSampleId: string; autoRun: boolean }) {
   const router = useRouter();
@@ -111,7 +111,9 @@ export function VerifyWorkbench({ samples, initialSampleId, autoRun }: { samples
       if (!final) throw new Error("stream ended without a result");
       setSteps((p) => ({ ...p, diff: final!.verdict === "PASS" ? "ok" : "fail" }));
       add(`VERDICT ${final.verdict}`, final.verdict === "PASS" ? "ok" : "fail");
-      if (final.impact.atRisk) add(`money at risk: $${final.impact.atRisk.perYearUsd.toLocaleString()}/yr`, "money");
+      const risk = final.impact.atRisk;
+      if (risk?.kind === "corruption") add(`values corrupted: up to $${risk.perRecordUsd.toLocaleString()} on a single record`, "fail");
+      else if (risk?.perYearUsd) add(`money at risk: $${risk.perYearUsd.toLocaleString()}/yr`, "money");
       add("opening report…", "muted");
       setResult(final);
       setTimeout(() => router.push(`/report/${final!.id}`), 1400);
@@ -125,7 +127,13 @@ export function VerifyWorkbench({ samples, initialSampleId, autoRun }: { samples
   }, [original, modified, sampleInput, includeBoundary, router]);
 
   useEffect(() => {
-    if (autoRun && !autoStarted.current) { autoStarted.current = true; void run(); }
+    if (autoRun && !autoStarted.current) {
+      autoStarted.current = true;
+      // drop auto=1 so Back or reload never starts a second run
+      const u = new URL(window.location.href); u.searchParams.delete("auto");
+      window.history.replaceState(window.history.state, "", u.pathname + u.search);
+      void run();
+    }
   }, [autoRun, run]);
 
   const current = samples.find((s) => s.id === sampleId);

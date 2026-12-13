@@ -44,11 +44,19 @@ export function ImpactStrip({ run }: { run: Run }) {
           <div className="mt-2 font-mono text-2xl font-semibold">{usd(i.moneySavedUsd)}</div>
           <div className="mt-1 text-xs text-muted">this change · <span className="text-fg">{usd(i.annualSavedUsd)}/yr</span> at {a.changesPerMonth} changes/mo</div>
         </div>
-        <div className={`p-5 ${i.atRisk ? "bg-money-bg" : ""}`}>
+        <div className={`p-5 ${i.atRisk ? (i.atRisk.kind === "corruption" ? "bg-fail-bg" : "bg-money-bg") : ""}`}>
           <div className="text-xs uppercase tracking-wider text-faint">Money at risk</div>
-          {i.atRisk ? (
+          {i.atRisk?.kind === "corruption" ? (
             <>
-              <div className="mt-2 font-mono text-2xl font-semibold text-money">{usd(i.atRisk.perYearUsd)}/yr</div>
+              <div className="mt-2 font-mono text-2xl font-semibold text-fail">{usd(i.atRisk.perRecordUsd)}</div>
+              <div className="mt-1 text-xs text-muted">
+                largest error on a single record: values are corrupted, not rounded
+                {i.atRisk.perYearUsd ? <> · plus <span className="text-money">{usd(i.atRisk.perYearUsd)}/yr</span> systematic</> : null}
+              </div>
+            </>
+          ) : i.atRisk ? (
+            <>
+              <div className="mt-2 font-mono text-2xl font-semibold text-money">{usd(i.atRisk.perYearUsd ?? 0)}/yr</div>
               <div className="mt-1 font-mono text-[11px] text-muted">{i.atRisk.formula}</div>
             </>
           ) : (

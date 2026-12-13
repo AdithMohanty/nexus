@@ -97,8 +97,11 @@ export type Impact = {
   runCostUsd: number;
   moneySavedUsd: number;
   annualSavedUsd: number;
-  /** only on FAIL with a numeric money difference */
-  atRisk?: { perRecordUsd: number; perYearUsd: number; formula: string };
+  /**
+   * Only on FAIL with a numeric money difference. "systematic" (rounding/truncation)
+   * is annualized; "corruption" (overflow, sign, scale) reports the worst per-record error.
+   */
+  atRisk?: { kind: "systematic" | "corruption"; perRecordUsd: number; perYearUsd?: number; formula?: string };
   assumptions: ImpactAssumptions;
 };
 

@@ -21,7 +21,8 @@ export function runToMarkdown(run: Run, reportUrl?: string): string {
   L.push("## Impact", "");
   L.push(`- Time: ${i.manualMinutes} min manual (estimate) → ${(i.runMs / 1000).toFixed(1)} s measured`);
   L.push(`- Money saved: ${usd(i.moneySavedUsd)} this change, ${usd(i.annualSavedUsd)}/yr at ${i.assumptions.changesPerMonth} changes/month`);
-  if (i.atRisk) L.push(`- Money at risk: ${usd(i.atRisk.perYearUsd)}/yr = ${i.atRisk.formula}`);
+  if (i.atRisk?.kind === "corruption") L.push(`- Values corrupted: up to ${usd(i.atRisk.perRecordUsd)} on a single record`);
+  if (i.atRisk?.perYearUsd) L.push(`- Money at risk (systematic): ${usd(i.atRisk.perYearUsd)}/yr = ${i.atRisk.formula}`);
   L.push("");
 
   L.push("## Test suite", "");

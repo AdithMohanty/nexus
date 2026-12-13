@@ -21,7 +21,7 @@ function Logo() {
           <span className="h-3 w-[3px] rounded-sm bg-fg/70" />
         </span>
       </span>
-      <span className="font-semibold tracking-tight">{BRAND.name}</span>
+      <span className="font-semibold tracking-tight"><span className="hidden sm:inline">{BRAND.name}</span><span className="sm:hidden">{BRAND.short}</span></span>
     </span>
   );
 }
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/verify" className="rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg">Verify</Link>
               <Link
                 href="/verify?sample=bug&auto=1"
-                className="rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:bg-fg/90"
+                className="whitespace-nowrap rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:bg-fg/90"
               >
                 Run the demo
               </Link>

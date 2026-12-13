@@ -38,11 +38,18 @@ export function computeImpact(opts: {
   const moneyFields = new Set(
     opts.outLayout.fields.filter((f) => f.kind !== "alnum" && f.scale === 2).map((f) => f.name),
   );
-  let perRecord = 0;
+  // Systematic errors (rounding, truncation) are small and hit every affected record, so
+  // they compound: annualize them. Corruption (overflow, sign, scale, other) is not a
+  // rate: report the worst per-record error instead of multiplying it by every account.
+  let systematic = 0;
+  let corruption = 0;
   for (const r of opts.results)
-    for (const d of r.diffs)
-      if (d.delta !== undefined && (moneyFields.size === 0 || moneyFields.has(d.field)))
-        perRecord = Math.max(perRecord, Math.abs(d.delta));
+    for (const d of r.diffs) {
+      if (d.delta === undefined || !(moneyFields.size === 0 || moneyFields.has(d.field))) continue;
+      const v = Math.abs(d.delta);
+      if (d.diffClass === "rounding" || d.diffClass === "truncation") systematic = Math.max(systematic, v);
+      else if (d.diffClass !== "format_only") corruption = Math.max(corruption, v);
+    }
 
   const impact: Impact = {
     manualMinutes,
@@ -55,13 +62,15 @@ export function computeImpact(opts: {
     annualSavedUsd: Math.round(moneySavedUsd * a.changesPerMonth * 12),
     assumptions: a,
   };
-  if (perRecord > 0) {
-    const perYear = Math.round(perRecord * a.accounts * a.runsPerYear);
+  if (systematic > 0 || corruption > 0) {
     impact.atRisk = {
-      perRecordUsd: round2(perRecord),
-      perYearUsd: perYear,
-      formula: `$${perRecord.toFixed(2)} × ${a.accounts.toLocaleString("en-US")} accounts × ${a.runsPerYear} runs/yr`,
+      kind: corruption > 0 ? "corruption" : "systematic",
+      perRecordUsd: round2(Math.max(systematic, corruption)),
     };
+    if (systematic > 0) {
+      impact.atRisk.perYearUsd = Math.round(systematic * a.accounts * a.runsPerYear);
+      impact.atRisk.formula = `$${systematic.toFixed(2)} × ${a.accounts.toLocaleString("en-US")} accounts × ${a.runsPerYear} runs/yr`;
+    }
   }
   return impact;
 }

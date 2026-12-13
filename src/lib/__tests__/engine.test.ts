@@ -107,6 +107,16 @@ describe("impact model", () => {
     expect(i.moneySavedUsd).toBe(308.71);
     expect(i.annualSavedUsd).toBe(148_181);
     expect(i.atRisk?.perYearUsd).toBe(288_000);
+    expect(i.atRisk?.kind).toBe("systematic");
+  });
+  it("does not annualize corruption (overflow) across every account", () => {
+    const outLayout = outputLayout(analyzeProgram(original)).layout;
+    const i = computeImpact({
+      runMs: 8_000, runCostUsd: 0, outLayout,
+      results: [{ caseId: 1, input: "", expected: "", actual: "", outcome: "value_diff",
+        diffs: [{ field: "WS-OUT-INT", expected: "8333249.99", actual: "33249.99", diffClass: "overflow", delta: -8_300_000 }] }],
+    });
+    expect(i.atRisk).toEqual({ kind: "corruption", perRecordUsd: 8_300_000 });
   });
 });
 
