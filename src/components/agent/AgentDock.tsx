@@ -127,8 +127,16 @@ export function AgentDock({ project, onClose, ask }: { project: string; onClose:
     body: () => ({ context: { path, changeSetId: ctx.current.changeSetId, program: ctx.current.program } }),
   }), [project, path]);
 
-  const { messages, sendMessage, status, stop, error } = useChat({ transport });
+  // the conversation survives closing the panel and leaving the page (this browser only)
+  const chatKey = `assistant:${project}`;
+  const [saved] = useState<UIMessage[]>(() => { try { return JSON.parse(localStorage.getItem(chatKey) ?? "[]"); } catch { return []; } });
+  const { messages, sendMessage, setMessages, status, stop, error } = useChat({ id: chatKey, transport, messages: saved });
   const busy = status === "submitted" || status === "streaming";
+  useEffect(() => {
+    if (busy) return;
+    try { localStorage.setItem(chatKey, JSON.stringify(messages.slice(-40))); } catch { /* full or unavailable */ }
+  }, [messages, busy, chatKey]);
+  const clear = () => { setMessages([]); try { localStorage.removeItem(chatKey); } catch { /* ignore */ } };
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages]);
   // refresh server-rendered data after the agent creates or runs something
@@ -155,7 +163,10 @@ export function AgentDock({ project, onClose, ask }: { project: string; onClose:
       <div className="border-b border-line px-4 py-2.5">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium">AI assistant</div>
-          <button onClick={onClose} title="Close (F9)" className="text-xs text-muted hover:text-fg">Close ✕</button>
+          <span className="flex gap-3">
+            {messages.length > 0 && !busy && <button onClick={clear} className="text-xs text-muted hover:text-fg">New chat</button>}
+            <button onClick={onClose} title="Close (F9)" className="text-xs text-muted hover:text-fg">Close ✕</button>
+          </span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
           <StackChip part="gateway" platform={platform} active={busy} />
@@ -182,7 +193,7 @@ export function AgentDock({ project, onClose, ask }: { project: string; onClose:
           </div>
         ))}
         {status === "submitted" && <div className="flex items-center gap-2 text-xs text-faint"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />Sending to {platform?.gateway.model ?? "the model"} through Vercel AI Gateway…</div>}
-        {error && <div className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-xs text-fail">{error.message}</div>}
+        {error && <div className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-xs text-fail">{(() => { try { return JSON.parse(error.message).error ?? error.message; } catch { return error.message; } })()}</div>}
         <div ref={end} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="border-t border-line p-3">

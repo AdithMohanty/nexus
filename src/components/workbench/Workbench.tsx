@@ -72,10 +72,37 @@ export function Workbench(props: {
     }
   }, [project, prodSrc]);
 
+  // Keep the session (open tabs, unsaved edits, selections, last run) when leaving and coming back.
+  const store = `workbench:${project}`;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(store) ?? "null");
+      if (s) {
+        if (Array.isArray(s.tabs)) setTabs(s.tabs);
+        if (s.active) setActive(s.active);
+        if (s.drafts) setDrafts(s.drafts);
+        if (!props.initial?.change && typeof s.csId === "string" && (s.csId === "" || props.changeSets.some((c) => c.id === s.csId))) setCsId(s.csId);
+        if (props.suites.some((x) => x.id === s.suiteId)) setSuiteId(s.suiteId);
+        if (s.panel) setPanel(s.panel);
+        if (s.aiOpen) setAiOpen(true);
+        if (typeof s.dsFilter === "string") setDsFilter(s.dsFilter);
+        if (s.run) { setRun(s.run); setPipe({ events: [], total: s.run.cases?.length ?? 0, done: { status: s.run.status, prodUntouched: s.run.prod?.unchanged } }); }
+        for (const t of (s.tabs ?? []) as Tab[]) if (t.kind === "program") open("program", t.name);
+      }
+    } catch { /* storage unavailable or corrupt: start fresh */ }
+    setRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try { localStorage.setItem(store, JSON.stringify({ tabs, active, drafts, csId, suiteId, panel, aiOpen, dsFilter, run })); } catch { /* full or unavailable */ }
+  }, [restored, store, tabs, active, drafts, csId, suiteId, panel, aiOpen, dsFilter, run]);
+
   // deep links: ?open=CBACT04C · ?job=JOB00012 · ?ds=AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS
   useEffect(() => {
     const i = props.initial;
-    if (!i) return;
+    if (!restored || !i) return;
     const m = i.open?.toUpperCase();
     if (m) {
       if (props.programs.some((p) => p.name === m)) open("program", m);
@@ -85,7 +112,7 @@ export function Workbench(props: {
     if (i.job) open("job", i.job.toUpperCase());
     if (i.ds) open("dataset", decodeURIComponent(i.ds).toUpperCase());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restored]);
 
   const close = (k: string) => {
     const rest = tabs.filter((t) => key(t) !== k);
@@ -243,7 +270,7 @@ export function Workbench(props: {
             <div className="flex items-center overflow-x-auto border-b border-line bg-panel/60 text-xs">
               {tabs.map((t) => (
                 <div key={key(t)} className={`flex shrink-0 items-center gap-2 border-r border-line px-3 py-1.5 font-mono ${key(t) === active ? "bg-bg text-fg" : "text-muted"}`}>
-                  <button onClick={() => setActive(key(t))} title={t.name}>{t.kind === "dataset" ? t.name.replace(/^AWS\.M2\.CARDDEMO\./, "") : t.name}{EXT[t.kind]}</button>
+                  <button onClick={() => setActive(key(t))} title={t.name}>{t.kind === "dataset" ? t.name.replace(/^AWS\.M2\.CARDDEMO\./, "") : t.name}{EXT[t.kind]}{t.kind === "program" && drafts[`${csId}:${t.name}`] !== undefined ? <span className="text-money" title="Unsaved edit (kept in this browser)"> ●</span> : null}</button>
                   <button onClick={() => close(key(t))} title="Close (F3)" className="text-faint hover:text-fg">×</button>
                 </div>
               ))}
@@ -264,7 +291,7 @@ export function Workbench(props: {
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
               {!tab ? (
-                <Welcome online={props.online} project={project} onOpen={() => open("program", "CBACT04C")} />
+                <Welcome online={props.online} project={project} />
               ) : tab.kind === "job" ? (
                 <div className="h-full overflow-auto p-4"><JobTab project={project} jobid={tab.name} /></div>
               ) : tab.kind === "dataset" ? (
@@ -350,9 +377,9 @@ export function Workbench(props: {
   );
 }
 
-function Welcome({ online, project, onOpen }: { online: boolean; project: string; onOpen: () => void }) {
+function Welcome({ online, project }: { online: boolean; project: string }) {
   const steps = [
-    ["Open a program", "Pick one in the explorer, e.g. CBACT04C (interest calculation)."],
+    ["Open a program", "Pick one in the explorer on the left. Open tabs and unsaved edits are kept when you leave this page."],
     ["Edit, then ▶ Run tests", "Your edit is saved to a change set. Production and the change run side by side in isolated TEST regions."],
     ["Verify this change", "See every data set difference field by field, and let a Factory droid fix it until the suite passes."],
   ];
@@ -374,7 +401,6 @@ function Welcome({ online, project, onOpen }: { online: boolean; project: string
             </li>
           ))}
         </ol>
-        <button onClick={onOpen} className={btn.primary}>Open CBACT04C</button>
       </div>
     </div>
   );

@@ -32,8 +32,8 @@ export function VerifyScreen({ project, projectName, suites, suite, history, cha
       <div className="flex flex-wrap items-end gap-4 border-b border-line px-6 pb-3 pt-5">
         <div>
           <div className="text-xs text-faint">{projectName}</div>
-          <h1 className="text-xl font-semibold tracking-tight">Verify a change</h1>
-          <p className="mt-0.5 text-sm text-muted">Production and the change run side by side in isolated TEST regions. The verdict comes from comparing every data set they write, never from a model.</p>
+          <h1 className="text-xl font-semibold tracking-tight">Verify changes</h1>
+          <p className="mt-0.5 text-sm text-muted">Every change set is reviewed here before it goes to production: read the code diff, run it against production in isolated TEST regions, and fix anything that differs.</p>
         </div>
         <nav className="ml-auto flex flex-wrap gap-1 text-xs" aria-label="Suites">
           {suites.map((s) => (
@@ -45,10 +45,12 @@ export function VerifyScreen({ project, projectName, suites, suite, history, cha
         </nav>
       </div>
 
-      <div className="grid gap-0 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-0 lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_1fr_380px]">
+        <ChangeList project={project} changeSets={changeSets} history={history} diffs={diffs} selected={changeId} suiteName={suite.name} onSelect={setChangeId} />
         <div className="min-w-0">
-          {cs && <ChangeCard project={project} cs={cs} diff={diffs[cs.id] ?? []} />}
-          <SuiteWorkbench key={`${suite.id}:${history.length}`} project={project} suite={suite} history={history}
+          {cs ? <ChangeCard project={project} cs={cs} diff={diffs[cs.id] ?? []} />
+            : <p className="mx-6 mt-6 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-muted">Running production sources only (no change set). Use this to confirm the suite passes before reviewing changes.</p>}
+          <SuiteWorkbench key={`${suite.id}:${history.length}:${changeId}`} project={project} suite={suite} history={history}
             changeSets={changeSets} jobs={jobs} initialChange={changeId} initialRun={initialRun} onChangeId={onChangeId} />
         </div>
         <aside className="border-line p-6 xl:sticky xl:top-14 xl:h-[calc(100vh-3.5rem)] xl:border-l xl:pl-0 xl:pr-6">
@@ -58,6 +60,41 @@ export function VerifyScreen({ project, projectName, suites, suite, history, cha
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Review queue: each change set with its latest result on the selected suite. */
+function ChangeList({ project, changeSets, history, diffs, selected, suiteName, onSelect }: {
+  project: string; changeSets: CS[]; history: SuiteRun[]; diffs: Record<string, { program: string; hunks: Hunk[] }[]>; selected: string; suiteName: string; onSelect: (id: string) => void;
+}) {
+  const status = (id: string) => {
+    const r = [...history].reverse().find((x) => (x.changeSetId ?? "") === id);
+    const same = id && !(diffs[id] ?? []).some((d) => d.hunks.some((h) => h.kind !== "same" && h.kind !== "gap"));
+    if (same) return { label: "No changes", tone: "text-faint" };
+    if (!r) return { label: "Not tested", tone: "text-money" };
+    return r.status === "pass" ? { label: `Passing ${r.counts.pass}/${r.cases.length}`, tone: "text-phosphor" } : { label: `Failing ${r.counts.pass}/${r.cases.length}`, tone: "text-fail" };
+  };
+  const row = (id: string, name: string, sub: string) => {
+    const s = status(id);
+    return (
+      <li key={id || "prod"}>
+        <button onClick={() => onSelect(id)} className={`w-full border-l-2 px-4 py-2.5 text-left ${selected === id ? "border-phosphor bg-panel-2" : "border-transparent hover:bg-panel-2/50"}`}>
+          <div className="truncate text-sm">{name}</div>
+          <div className="mt-0.5 flex justify-between gap-2 font-mono text-[10px]"><span className="truncate text-faint">{sub}</span><span className={s.tone}>{s.label}</span></div>
+        </button>
+      </li>
+    );
+  };
+  return (
+    <aside className="border-line lg:border-r">
+      <div className="px-4 pb-2 pt-5 text-xs font-semibold uppercase tracking-wider text-muted">Change sets</div>
+      <div className="px-4 pb-2 text-[11px] text-faint">Status on {suiteName}</div>
+      <ul>
+        {changeSets.map((c) => row(c.id, c.name, c.programs.join(", ") || "empty"))}
+        {row("", "Production (no change)", "baseline")}
+      </ul>
+      {!changeSets.length && <p className="px-4 py-3 text-xs text-muted">No change sets yet. Edit a program in the <Link href={`/app/${project}/workbench`} className="text-accent hover:underline">Workbench</Link> and press Save or Run tests.</p>}
+    </aside>
   );
 }
 

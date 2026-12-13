@@ -121,10 +121,10 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
       {err && <p className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-sm text-fail">{err}</p>}
 
       {/* what happens when the suite runs, lit up live */}
-      <section className="rounded-xl border border-line bg-panel p-3">
-        <div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-fg">{running ? "Running now" : pipe.done ? "Last run" : "What happens when you press Run suite"}</span><span className="text-faint">hover a tag to see which Vercel component does the step</span></div>
+      <details open={running || Boolean(pipe.done)} key={running ? "run" : pipe.done ? "done" : "idle"} className="rounded-xl border border-line bg-panel p-3">
+        <summary className="flex cursor-pointer items-center justify-between text-xs"><span className="font-medium text-fg">{running ? "Running now" : pipe.done ? "Last run" : "How a run works"}</span><span className="text-faint">hover a tag to see which Vercel component does the step</span></summary><div className="mt-2" />
         <RunPipeline state={pipe} platform={platform} />
-      </section>
+      </details>
 
       {/* progression */}
       <section className="rounded-xl border border-line bg-panel">
