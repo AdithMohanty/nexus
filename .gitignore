@@ -43,3 +43,4 @@ next-env.d.ts
 !.env.example
 VERIFICATION_REPORT.md
 .runs/
+.zsim/

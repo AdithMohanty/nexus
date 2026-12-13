@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import { analyzeProgram, inputLayout, outputLayout } from "./layout/parse";
-import { boundaryCases } from "./cases/boundary";
+import { boundaryCases, type RuleHints } from "./cases/boundary";
+import { extractRules, ruleBoundaries } from "./rules/rules";
 import { sampleCases, validateCases } from "./cases/validate";
 import { diffOutputs, summarize } from "./diff/diff";
 import { computeImpact } from "./impact/impact";
@@ -55,7 +56,7 @@ export async function verifyChange(input: VerifyInput): Promise<Run> {
 
   const candidates: Omit<Case, "id">[] = [
     ...(input.sampleInput ? sampleCases(input.sampleInput) : []),
-    ...(input.includeBoundary === false ? [] : boundaryCases(inL.layout)),
+    ...(input.includeBoundary === false ? [] : boundaryCases(inL.layout, ruleHints(input.original, input.modified, input.format))),
     ...(input.extraCases ?? []),
   ];
   const { cases, dropped } = validateCases(candidates, inL.layout);
@@ -106,4 +107,15 @@ export async function verifyChange(input: VerifyInput): Promise<Run> {
     sources: { original: input.original, modified: input.modified },
     warnings,
   };
+}
+
+/** Boundaries from IF comparisons in either version (a change may introduce new constants). */
+function ruleHints(original: string, modified: string, format?: "fixed" | "free"): RuleHints {
+  const out: RuleHints = {};
+  for (const src of [original, modified]) {
+    try {
+      for (const [f, hs] of Object.entries(ruleBoundaries(extractRules(src, format)))) (out[f] ??= []).push(...hs);
+    } catch { /* unparseable program: fall back to PIC-only boundaries */ }
+  }
+  return out;
 }

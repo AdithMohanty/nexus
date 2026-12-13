@@ -1,0 +1,99 @@
+{
+  "id": "carddemo",
+  "name": "CardDemo",
+  "system": "CARDSYS \u00b7 LPAR ZSIM01",
+  "description": "AWS CardDemo credit card management system: accounts, cards, customers, daily transaction posting, interest calculation, statements and reports. 31 COBOL programs, 30 copybooks, 38 JCL jobs, VSAM KSDS with alternate indexes and GDGs.",
+  "source": "https://github.com/aws-samples/aws-mainframe-modernization-carddemo (Apache-2.0)",
+  "seeds": [
+    {
+      "dsn": "AWS.M2.CARDDEMO.ACCTDATA.PS",
+      "file": "data/acctdata.txt",
+      "lrecl": 300
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.CARDDATA.PS",
+      "file": "data/carddata.txt",
+      "lrecl": 150
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.CUSTDATA.PS",
+      "file": "data/custdata.txt",
+      "lrecl": 500
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.CARDXREF.PS",
+      "file": "data/cardxref.txt",
+      "lrecl": 50
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.DALYTRAN.PS",
+      "file": "data/dailytran.txt",
+      "lrecl": 350
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.DISCGRP.PS",
+      "file": "data/discgrp.txt",
+      "lrecl": 50
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.TCATBALF.PS",
+      "file": "data/tcatbal.txt",
+      "lrecl": 50
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.TRANCATG.PS",
+      "file": "data/trancatg.txt",
+      "lrecl": 60
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.TRANTYPE.PS",
+      "file": "data/trantype.txt",
+      "lrecl": 60
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.DALYTRAN.PS.INIT",
+      "file": "data/dalytran-init.txt",
+      "lrecl": 350
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.DATEPARM",
+      "file": "data/dateparm.txt",
+      "lrecl": 80
+    }
+  ],
+  "setupJobs": [
+    "ACCTFILE",
+    "CARDFILE",
+    "CUSTFILE",
+    "XREFFILE",
+    "TCATBALF",
+    "DISCGRP",
+    "TRANCATG",
+    "TRANTYPE",
+    "TRANFILE",
+    "DEFGDGB"
+  ],
+  "batchJobs": [
+    "POSTTRAN",
+    "INTCALC",
+    "TRANBKP",
+    "COMBTRAN",
+    "CREASTMT",
+    "TRANREPT",
+    "PRTCATBL",
+    "READACCT",
+    "READCARD",
+    "READCUST",
+    "READXREF"
+  ],
+  "libraries": [
+    {
+      "dsn": "AWS.M2.CARDDEMO.CNTL",
+      "dir": "ctl"
+    },
+    {
+      "dsn": "AWS.M2.CARDDEMO.PROC",
+      "dir": "proc"
+    }
+  ]
+}

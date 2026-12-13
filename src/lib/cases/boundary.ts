@@ -46,11 +46,27 @@ function typical(cands: Candidate[]): Candidate {
   return round[Math.floor(round.length / 2)] ?? cands[0];
 }
 
-export function boundaryCases(layout: Layout): Omit<Case, "id">[] {
+/** Extra values per input field derived from business rules, e.g. IF IN-DAYS > 30 → 29, 30, 31. */
+export type RuleHints = Record<string, { value: number; why: string }[]>;
+
+function withRuleHints(f: Field, base: Candidate[], hints: RuleHints | undefined): Candidate[] {
+  const max = 10 ** f.length - 1;
+  const extra: Candidate[] = [];
+  for (const h of hints?.[f.name] ?? []) {
+    const scaled = Math.round(h.value * 10 ** f.scale);
+    for (const v of [scaled - 1, scaled, scaled + 1])
+      if (v >= 0 && v <= max) extra.push({ scaled: v, label: `rule boundary · ${h.why}` });
+  }
+  const seen = new Set<number>();
+  // rule boundaries first so their labels win on duplicates
+  return [...extra, ...base].filter((c) => (seen.has(c.scaled) ? false : (seen.add(c.scaled), true)));
+}
+
+export function boundaryCases(layout: Layout, hints?: RuleHints): Omit<Case, "id">[] {
   const numeric = layout.fields.filter((f) => f.kind === "numeric");
   const alnum = layout.fields.filter((f) => f.kind === "alnum");
   const keyField = alnum[0];
-  const cands = new Map(numeric.map((f) => [f.name, numericCandidates(f)] as const));
+  const cands = new Map(numeric.map((f) => [f.name, withRuleHints(f, numericCandidates(f), hints)] as const));
 
   // Build combinations: full grid if small, else vary one field at a time.
   let combos: Map<string, Candidate>[] = [];
