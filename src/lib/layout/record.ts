@@ -23,8 +23,15 @@ export function sliceField(record: string, f: Field): string {
 export function numericValue(raw: string, f: Field): number | null {
   if (f.kind === "alnum") return null;
   if (f.kind === "numeric") {
-    if (!/^\d+$/.test(raw)) return null;
-    return Number(raw) / 10 ** f.scale;
+    if (/^\d+$/.test(raw)) return Number(raw) / 10 ** f.scale;
+    // signed DISPLAY with mainframe overpunch in the last byte: { A-I = +0..9, } J-R = -0..9
+    const last = raw.at(-1) ?? "";
+    const pos = "{ABCDEFGHI".indexOf(last), neg = "}JKLMNOPQR".indexOf(last);
+    if (f.signed && /^\d*$/.test(raw.slice(0, -1)) && (pos >= 0 || neg >= 0)) {
+      const n = Number(raw.slice(0, -1) + String(pos >= 0 ? pos : neg)) / 10 ** f.scale;
+      return neg >= 0 ? -n : n;
+    }
+    return null;
   }
   const t = raw.trim();
   if (!t) return 0;

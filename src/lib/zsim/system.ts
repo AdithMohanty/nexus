@@ -101,6 +101,8 @@ export async function buildLoadLibrary(
 // ---------------------------------------------------------------------------
 
 export class Region {
+  /** Frozen clock (GnuCOBOL COB_CURRENT_DATE "YYYY/MM/DD HH:MM:SS") so regression runs are deterministic. */
+  clock?: string;
   constructor(readonly shell: Shell, readonly name: string, readonly dir = `regions/${name}`) {}
 
   private abs(p: string) { return `${this.shell.root}/${this.dir}/${p}`; }
@@ -114,7 +116,7 @@ export class Region {
 
   /** Create an isolated copy of this region (catalog + all data sets). Production is never touched. */
   async clone(name: string): Promise<Region> {
-    const r = new Region(this.shell, name);
+    const r = new Region(this.shell, name, `${this.dir.replace(/\/[^/]+$/, "")}/${name}`);
     await this.shell.remove(r.dir);
     if (await this.shell.exists(this.rel("catalog.json"))) {
       await this.shell.copy(this.rel("catalog.json"), r.rel("catalog.json"));
@@ -166,7 +168,13 @@ export class Region {
   async fingerprint(): Promise<Record<string, string>> {
     const c = await this.catalog();
     const out: Record<string, string> = {};
-    for (const d of Object.values(c.datasets)) if (d.file) out[d.dsn] = (await this.shell.sha256(this.rel(d.file))) ?? "missing";
+    const files = Object.values(c.datasets).filter((d) => d.file && d.dsorg !== "PO");
+    if (this.shell.hashFiles) {
+      const h = await this.shell.hashFiles(files.map((d) => this.rel(d.file!)));
+      for (const d of files) out[d.dsn] = h[this.rel(d.file!)] ?? "missing";
+      return out;
+    }
+    for (const d of files) out[d.dsn] = (await this.shell.sha256(this.rel(d.file!))) ?? "missing";
     return out;
   }
 
@@ -181,9 +189,12 @@ export class Region {
       if (r.code !== 0) throw new Error(`access-method utility build failed: ${r.stderr}`);
     }
     if (mode === "LOAD" && !(await this.shell.exists(seqAbs.replace(`${this.shell.root}/`, "")))) await this.shell.write(seqAbs.replace(`${this.shell.root}/`, ""), "");
+    await this.shell.mkdir(this.rel("tmp"));
     const r = await this.shell.exec(`${this.shell.root}/${exe}`, [], { env: { ZMODE: mode, DD_ZSEQ: seqAbs, DD_ZIDX: idxAbs } });
     const m = r.stdout.match(/ZSIM-COUNTS (\d+) (\d+) (\d+)/);
-    return { ok: r.code === 0, read: m ? +m[1] : 0, written: m ? +m[2] : 0, dups: m ? +m[3] : 0, log: r.stdout + r.stderr };
+    // never fail silently: an unreadable data set must not look like an empty one
+    if (r.code !== 0 || !m) throw new Error(`access method ${mode} failed for ${ds.dsn}: ${(r.stdout + r.stderr).trim().slice(0, 300)}`);
+    return { ok: true, read: +m[1], written: +m[2], dups: +m[3], log: r.stdout + r.stderr };
   }
 
   // -------------------------------------------------------------------------
@@ -457,6 +468,7 @@ export class Region {
       ZSIM_PARM: parm,
       ZSIM_PARMLEN: String(parm.length),
       COB_SET_TRACE: "N",
+      ...(this.clock ? { COB_CURRENT_DATE: this.clock } : {}),
     };
     for (const [dd, a] of Object.entries(dds)) if (a.abs) { env[`DD_${dd}`] = a.abs; }
     const r = await this.shell.exec(`${this.shell.root}/${lib.dir}/zsimdrv`, [], { cwd: this.rel(stepDir), env, timeoutMs: 120_000 });
@@ -518,8 +530,7 @@ export class Region {
             const d: Dataset = { dsn: name, dsorg: indexed ? "KSDS" : cmd.flags.includes("NUMBERED") ? "RRDS" : "ESDS", recfm: "F", lrecl: max ?? 80, file: fileFor(name), created: now() };
             if (indexed) {
               d.keys = { len: klen ?? 1, off: koff ?? 0 };
-              const r = await this.vsamUtil(lib, "LOAD", d, this.abs(d.file!), this.abs(`tmp/empty`));
-              if (!r.ok) throw new Error(r.log);
+              await this.vsamUtil(lib, "LOAD", d, this.abs(d.file!), this.abs(`tmp/empty`));
             } else await this.shell.write(this.rel(d.file!), "");
             cat.datasets[name] = d;
             print.push(`IDC0508I DATA ALLOCATION STATUS FOR VOLUME ZSIM01 IS 0`);

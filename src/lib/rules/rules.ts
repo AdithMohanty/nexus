@@ -91,7 +91,7 @@ export function extractRules(src: string, format: "fixed" | "free" = "fixed"): R
       flush(); paragraph = para[1].toUpperCase(); paragraphs.push({ name: paragraph, line: l.no }); continue;
     }
     // A line can hold "NOT AT END PERFORM X" or "AT END MOVE ..." : strip the phrase.
-    let text = l.text.replace(/^(NOT\s+)?(AT\s+END|INVALID\s+KEY|ON\s+SIZE\s+ERROR)\s*/i, "");
+    const text = l.text.replace(/^(NOT\s+)?(AT\s+END|INVALID\s+KEY|ON\s+SIZE\s+ERROR)\s*/i, "");
     if (!text) continue;
     const first = text.split(/\s+/)[0].toUpperCase().replace(/\.$/, "");
     if (VERBS.has(first) || !cur) { flush(); cur = { text, line: l.no, endLine: l.no, paragraph }; }

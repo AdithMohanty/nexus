@@ -23,6 +23,8 @@ export interface Shell {
   remove(path: string): Promise<void>;
   list(dir: string): Promise<string[]>;
   sha256(path: string): Promise<string | null>;
+  /** optional batched hashing (one round trip on remote shells) */
+  hashFiles?(paths: string[]): Promise<Record<string, string | null>>;
 }
 
 export class LocalShell implements Shell {

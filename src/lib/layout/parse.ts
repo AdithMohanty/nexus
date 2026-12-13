@@ -24,6 +24,8 @@ export type ProgramInfo = {
   entries: DataEntry[];
   /** WRITE rec FROM ws */
   writeFrom: Record<string, string>;
+  /** READ file INTO ws */
+  readInto: Record<string, string>;
   warnings: string[];
 };
 
@@ -108,8 +110,10 @@ export function analyzeProgram(src: string, format: "fixed" | "free" = "fixed"):
   }
   const writeFrom: Record<string, string> = {};
   for (const m of procText.matchAll(/WRITE\s+([A-Z0-9-]+)\s+FROM\s+([A-Z0-9-]+)/g)) writeFrom[m[1]] = m[2];
+  const readInto: Record<string, string> = {};
+  for (const m of procText.matchAll(/READ\s+([A-Z0-9-]+)(?:\s+(?:NEXT|PREVIOUS))?(?:\s+RECORD)?\s+INTO\s+([A-Z0-9-]+)/g)) readInto[m[1]] = m[2];
 
-  return { programId, files, entries, writeFrom, warnings };
+  return { programId, files, entries, writeFrom, readInto, warnings };
 }
 
 /** Flatten a 01-level item (group or elementary) into fields with byte offsets. */
