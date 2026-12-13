@@ -33,7 +33,7 @@ export class SandboxShell implements Shell {
     const a = this.abs(p);
     const tmp = `${a}.${Math.random().toString(36).slice(2)}.tmp`;
     await this.sh(`mkdir -p ${q(a.replace(/\/[^/]*$/, ""))}`);
-    await this.sb.writeFiles([{ path: tmp, content: typeof c === "string" ? Buffer.from(c, "latin1") : c }]);
+    await this.sb.writeFiles([{ path: tmp, content: typeof c === "string" ? Buffer.from(c, "utf8") : c }]);
     await this.sh(`mv -f ${q(tmp)} ${q(a)}`);
   }
   async read(p: string) { return this.sb.readFileToBuffer({ path: this.abs(p) }); }
