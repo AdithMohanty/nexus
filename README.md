@@ -1,9 +1,20 @@
 # COBOL Change Verifier
 
+**The verification layer for agentic mainframe modernization.**
 Verify AI-generated COBOL changes before they reach production.
 
+AI agents can now rewrite mainframe code in seconds, but banks, insurers and government agencies
+can't ship changes they can't verify, so modernization still stalls at hours of manual testing per
+change. This project is an agentic workflow that proves whether a changed COBOL program behaves
+exactly like the original: a Factory droid generates adversarial test data, Vercel Sandbox runs both
+versions with GnuCOBOL, and a deterministic diff produces an audit-ready report with the money impact
+of every difference and a sign-off for the reviewer.
+
+**AI writes the change. AI attacks the change. Code decides. A person approves.**
+
 Built for **Sleigh the Backlog** (Vercel × Factory), SF, Dec 13 2026. Submissions close **5:45 PM PT**.
-Targets: overall prize + **Best use of Factory Primitives**. Full plan: [docs/PLAN.md](docs/PLAN.md).
+Targets: overall prize + **Best use of Factory Primitives**.
+Product spec: [docs/SPEC.md](docs/SPEC.md) · Hackathon plan, demo and submission: [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 
