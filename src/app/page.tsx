@@ -26,8 +26,9 @@ const STEPS = [
 
 function PreviewCard() {
   const rows = [
-    ["00000000002", "ACCT-CURR-BAL", "3764.42", "3764.43"],
-    ["00000000005", "ACCT-CURR-BAL", "1288.90", "1288.91"],
+    // exact values from a real run of the nightly cycle (production vs ROUNDED change)
+    ["00000000002", "ACCT-CURR-BAL", "1764.21", "1764.22"],
+    ["00000000005", "ACCT-CURR-BAL", "1198.69", "1198.70"],
     ["2022071800000002", "TRAN-AMT", "29.24", "29.25"],
   ];
   return (
