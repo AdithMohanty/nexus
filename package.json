@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "verify": "tsx scripts/verify.mts"
+    "verify": "tsx scripts/verify.mts",
+    "sandbox:snapshot": "tsx --env-file=.env.local scripts/sandbox-snapshot.mts"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "@vercel/sandbox": "^5.3.1",
     "ai": "^7.1.5",
     "next": "15.5.29",
@@ -30,5 +32,8 @@
     "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

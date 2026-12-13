@@ -24,7 +24,7 @@ Verifier URL: `$VERIFIER_URL` (default `http://localhost:3000`).
 4. **Validate in code** (run `node scripts/validate-cases.mjs <cases.json> <recordLength>`):
    drop and log any record with the wrong length or non-digits in numeric fields.
    Always add the fixed known-edge cases from `cobol/samples/intcalc/input.dat`.
-5. **Call** `POST $VERIFIER_URL/api/verify` with `{ original, modified, cases }`.
+5. **Call** `POST $VERIFIER_URL/api/verify` with `{ original, modified, extraCases: [{ record, source: "adversarial", reason }] }`. The response is the full Run (verdict, results, dropped, impact) plus `reportUrl`. Boundary cases are added server-side automatically.
 6. **Write** `VERIFICATION_REPORT.md` with the verdict, per-case table and the report link.
 7. If any case fails, add an **AI explanation** section: name the line/clause that changed
    and which inputs are affected. The verdict itself comes only from the API response.
