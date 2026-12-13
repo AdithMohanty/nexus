@@ -1,5 +1,8 @@
 # COBOL Change Verifier: Hackathon Plan
 
+> **Superseded:** the current plan is [PLAN-v2.md](PLAN-v2.md). This file is kept for positioning and submission text.
+
+
 **Event:** Vercel × Factory, *Sleigh the Backlog*, San Francisco, Dec 13 2026 · **Submissions close 5:45 PM PT**
 **Targets:** Overall prize (1st/2nd/3rd) + **Best use of Factory Primitives**. Vercel Board only if we finish early.
 **Working name:** COBOL Change Verifier. Brandable options: **Parity**, **Twin Run**, **Ledgerproof**. Pick one by 2:00 PM.
