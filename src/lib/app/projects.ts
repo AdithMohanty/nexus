@@ -65,9 +65,15 @@ export async function getProject(id: string): Promise<{ files: ProjectFiles; ana
 export function programDetail(files: ProjectFiles, name: string, source?: string) {
   const src = source ?? files.programs[name];
   if (src === undefined) return null;
-  const { text, used } = expandCopybooks(src, files.copybooks);
+  const { text, used, lineMap } = expandCopybooks(src, files.copybooks);
   let rules: RuleModel | null = null;
   try { rules = extractRules(text); } catch { rules = null; }
+  // map rule and paragraph lines back to the source as written (copybook lines → their COPY statement)
+  const back = (n: number) => lineMap[n - 1] ?? n;
+  if (rules) {
+    rules.rules = rules.rules.map((r) => ({ ...r, line: back(r.line), endLine: back(r.endLine) }));
+    rules.paragraphs = rules.paragraphs.map((p) => ({ ...p, line: back(p.line) }));
+  }
   return { name, source: src, expanded: text, copybooks: used, rules };
 }
 
