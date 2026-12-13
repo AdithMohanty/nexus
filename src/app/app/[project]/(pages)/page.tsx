@@ -18,7 +18,7 @@ export default async function Overview({ params }: { params: Promise<{ project: 
   const base = `/app/${project}`;
   return (
     <div>
-      <PageHeader title={a.manifest.name} subtitle={a.manifest.description} actions={<BootButton project={project} booted={Boolean(boot)} />} />
+      <PageHeader title={a.manifest.name} subtitle={a.manifest.description} actions={<div className="flex gap-2"><BootButton project={project} booted={Boolean(boot)} /><Link href={`${base}/workbench`} className="inline-flex items-center rounded-lg bg-fg px-3 py-1.5 text-sm font-medium text-bg hover:bg-fg/90">Open workbench</Link></div>} />
       <div className="space-y-6 p-6">
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Programs" value={t.programs} hint={`${t.batch} batch · ${t.online} online (CICS)`} />

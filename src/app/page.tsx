@@ -107,7 +107,7 @@ export default function Home() {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
-                href="/app/carddemo"
+                href="/app/carddemo/workbench"
                 className="rounded-lg bg-fg px-5 py-3 font-medium text-bg transition hover:bg-fg/90"
               >
                 Open the CardDemo workbench →

@@ -37,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/app" className="rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg">Projects</Link>
               <Link href="/verify" className="hidden rounded-md px-3 py-1.5 text-muted hover:bg-panel-2 hover:text-fg sm:inline">Quick verify</Link>
               <Link
-                href="/app/carddemo"
+                href="/app/carddemo/workbench"
                 className="whitespace-nowrap rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:bg-fg/90"
               >
                 Open workbench

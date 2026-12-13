@@ -18,6 +18,7 @@
   --money-bg: rgba(251, 191, 36, 0.08);
   --accent: #60a5fa;
   --accent-bg: rgba(96, 165, 250, 0.1);
+  --phosphor: #39d98a;
   color-scheme: dark;
 }
 
@@ -36,6 +37,7 @@
   --color-fail-bg: var(--fail-bg);
   --color-money: var(--money);
   --color-money-bg: var(--money-bg);
+  --color-phosphor: var(--phosphor);
   --color-accent: var(--accent);
   --color-accent-bg: var(--accent-bg);
   --font-sans: var(--font-geist-sans);
@@ -84,3 +86,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .row-in, .pulse-dot { animation: none; }
 }
+
+/* workbench terminal pane: faint scanlines, only here */
+.wb .term { background-image: repeating-linear-gradient(0deg, rgba(57, 217, 138, 0.035) 0 1px, transparent 1px 3px); }

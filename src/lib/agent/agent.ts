@@ -14,7 +14,7 @@ import { newId } from "../app/docs";
  * executing jobs in isolated TEST regions and diffing their data.
  */
 
-export const AGENT_MODEL = process.env.AGENT_MODEL ?? "anthropic/claude-sonnet-5.5";
+export const AGENT_MODEL = process.env.AGENT_MODEL ?? "anthropic/claude-haiku-5.5";
 
 export type AgentContext = { path?: string; changeSetId?: string; program?: string; suiteId?: string };
 
@@ -227,5 +227,5 @@ How you work:
 
 Current screen: ${ctx.path ?? "unknown"}${ctx.program ? `; program open: ${ctx.program}` : ""}${ctx.changeSetId ? `; change set open: ${ctx.changeSetId}` : ""}${ctx.suiteId ? `; suite open: ${ctx.suiteId}` : ""}.`;
 
-  return new ToolLoopAgent({ model: AGENT_MODEL, instructions, tools, stopWhen: isStepCount(16) });
+  return new ToolLoopAgent({ model: AGENT_MODEL, instructions, tools, stopWhen: isStepCount(8) });
 }
