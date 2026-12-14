@@ -243,14 +243,14 @@ export function Workbench(props: {
           <Link href="/app" className="text-muted hover:text-fg" title="All projects">← Projects</Link>
           <span className="font-semibold uppercase tracking-wider">{props.name}</span>
           <span className="flex items-center gap-1.5 font-mono"><span className={`h-2 w-2 rounded-full ${props.online ? "bg-phosphor" : "bg-line-strong"}`} />PROD {props.online ? "ONLINE" : "NOT STARTED"}</span>
-          <label className="ml-auto flex items-center gap-2 text-muted" title="Edits are saved to this change set. Production code is never changed.">
+          <label className="ml-auto flex items-center gap-2 text-muted" title="Edits are saved to this change. Production code is never changed.">
             Change set
             <select value={csId} onChange={(e) => setCsId(e.target.value)} className="max-w-64 rounded border border-line-strong bg-panel-2 px-2 py-1 text-fg">
-              <option value="">(new change set on save)</option>
+              <option value="">(new change on save)</option>
               {changes.map((c) => <option key={c.id} value={c.id}>{c.name} · {Object.keys(c.files).join(", ") || "empty"}</option>)}
             </select>
           </label>
-          <Link href={verifyHref} className={btn.secondary + " !py-1 text-xs"} title="See the full field-by-field verification for this change set, and let a Factory droid fix it">Verify this change →</Link>
+          <Link href={verifyHref} className={btn.secondary + " !py-1 text-xs"} title="See the full field-by-field verification for this change, and let a Factory droid fix it">Verify this change →</Link>
           <button onClick={() => setAiOpen((o) => !o)} className={`rounded-md border px-2.5 py-1 ${aiOpen ? "border-accent bg-accent-bg text-fg" : "border-line-strong text-muted hover:text-fg"}`} title="Open the AI assistant (F9)">
             ✦ Ask AI
           </button>
@@ -283,9 +283,9 @@ export function Workbench(props: {
               {tab && (
                 <div className="ml-auto flex shrink-0 items-center gap-2 px-2 py-1">
                   {tab.kind === "program" && <>
-                    <span className="text-faint">{dirty ? "unsaved edit" : changed ? "changed in change set" : "production copy"}</span>
+                    <span className="text-faint">{dirty ? "unsaved edit" : changed ? "changed in this change" : "production copy"}</span>
                     <button className={btn.ghost + " !px-2 !py-1 text-xs"} onClick={() => askAI(`Explain what ${tab.name} does and which data sets it reads and writes.`)} title="Ask the AI assistant about this program">Explain</button>
-                    <button className={btn.secondary + " !py-1 text-xs"} disabled={!dirty || Boolean(busy)} onClick={saveChange} title="Save this program to the selected change set">Save</button>
+                    <button className={btn.secondary + " !py-1 text-xs"} disabled={!dirty || Boolean(busy)} onClick={saveChange} title="Save this program to the selected change">Save</button>
                     <select value={suiteId} onChange={(e) => setSuiteId(e.target.value)} className="rounded border border-line-strong bg-panel-2 px-2 py-1" title="Which jobs to run">
                       {props.suites.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.cases} jobs)</option>)}
                     </select>
@@ -386,8 +386,8 @@ export function Workbench(props: {
 function Welcome({ online, project }: { online: boolean; project: string }) {
   const steps = [
     ["Open a program", "Pick one in the explorer on the left. Open tabs and unsaved edits are kept when you leave this page."],
-    ["Edit, then ▶ Run tests", "Your edit is saved to a change set. Production and the change run side by side in isolated TEST regions."],
-    ["Verify this change", "See every data set difference field by field, and let a Factory droid fix it until the suite passes."],
+    ["Edit, then ▶ Run tests", "Your edit is saved as a change. Production and the change run side by side on isolated test copies of production."],
+    ["Verify this change", "See every data set difference field by field, and let a Factory droid fix it until the test passes."],
   ];
   return (
     <div className="grid h-full place-items-center overflow-y-auto p-8">

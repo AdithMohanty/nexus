@@ -11,14 +11,15 @@ export async function GET(_: Request, { params }: Ctx<{ id: string }>) {
   return json({ available: a.ok, reason: a.reason, model: DROID_MODEL_LABEL, runs: await listDroidRuns(id) });
 }
 
-const Body = z.object({ task: z.string().trim().min(1).max(2000), auto: z.enum(["low", "medium"]).default("medium") });
+const Body = z.object({ task: z.string().trim().min(1).max(2000), auto: z.enum(["low", "medium"]).default("medium"),
+  batchId: z.string().regex(/^[a-z0-9]{4,32}$/).optional(), role: z.string().trim().min(1).max(40).optional() });
 
 /** POST: start a headless `droid exec` run on a task; poll GET /droid/:rid for its steps. */
 export async function POST(req: Request, { params }: Ctx<{ id: string }>) {
   const b = Body.safeParse(await req.json().catch(() => null));
   if (!b.success) return fail("task required");
   try {
-    const run = await startDroid({ projectId: (await params).id, task: b.data.task, auto: b.data.auto, workbenchUrl: new URL(req.url).origin });
+    const run = await startDroid({ projectId: (await params).id, task: b.data.task, auto: b.data.auto, batchId: b.data.batchId, role: b.data.role, workbenchUrl: new URL(req.url).origin });
     return json(run, 201);
   } catch (e) { return fail(e, 409); }
 }

@@ -21,7 +21,12 @@ export type DroidRun = {
   id: string; projectId: string; task: string; model: string; auto: "low" | "medium";
   status: "running" | "done" | "error" | "stopped"; startedAt: string; endedAt?: string;
   events: DroidEvent[]; usage?: DroidUsage; finalText?: string; sessionId?: string; recording?: boolean;
+  /** Droid Factory: the production line this run belongs to and its station on that line. */
+  batchId?: string; role?: string;
 };
+
+/** Most droids that may run at once on this machine (the Droid Factory runs a line in parallel). */
+export const MAX_PARALLEL_DROIDS = 4;
 
 const GATEWAY_MODEL = "anthropic/claude-haiku-5.5";
 const GATEWAY_ID = `custom:${GATEWAY_MODEL}-0`;
@@ -119,13 +124,15 @@ function toEvent(line: string, t0: number, run: DroidRun): DroidEvent | null {
   }
 }
 
-export async function startDroid(opts: { projectId: string; task: string; auto: "low" | "medium"; workbenchUrl: string }): Promise<DroidRun> {
+export async function startDroid(opts: { projectId: string; task: string; auto: "low" | "medium"; workbenchUrl: string; batchId?: string; role?: string }): Promise<DroidRun> {
   const avail = await droidAvailable();
   if (!avail.ok) throw new Error(avail.reason);
-  if (running.size) throw new Error("A droid run is already in progress. Stop it or wait for it to finish.");
+  if (running.size >= MAX_PARALLEL_DROIDS) throw new Error(`${running.size} droids are already running (the limit is ${MAX_PARALLEL_DROIDS}). Stop one or wait for it to finish.`);
   const { file, model, env: extraEnv } = await runtimeSettings();
-  const run: DroidRun = { id: newId("dr"), projectId: opts.projectId, task: opts.task, model, auto: opts.auto, status: "running", startedAt: new Date().toISOString(), events: [] };
+  const run: DroidRun = { id: newId("dr"), projectId: opts.projectId, task: opts.task, model, auto: opts.auto, status: "running", startedAt: new Date().toISOString(), events: [],
+    ...(opts.batchId ? { batchId: opts.batchId, role: opts.role } : {}) };
   const prompt = [
+    ...(opts.role ? [`You are the ${opts.role} droid on a Droid Factory line; other droids work in parallel in their own change sets, so touch only change sets you create or are given.`] : []),
     `Use the change-and-verify skill for project "${opts.projectId}".`,
     `Task: ${opts.task}`,
     `Work only through the workbench CLI (npm run -s wb -- ...). Never edit files under projects/. Report the final suite verdict exactly as the CLI prints it.`,

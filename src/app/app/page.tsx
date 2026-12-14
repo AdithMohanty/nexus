@@ -38,11 +38,12 @@ export default async function ProjectsPage() {
             <div className="flex flex-wrap gap-2">
               {!boot && <BootButton project={m.id} booted={false} />}
               <Link href={`/app/${m.id}/workbench`} className={boot ? btn.primary : btn.secondary}>Open IDE</Link>
-              <Link href={`/app/${m.id}/verify`} className={btn.secondary}>Verify</Link>
+              <Link href={`/app/${m.id}/verify`} className={btn.secondary}>Review changes</Link>
+              <Link href={`/app/${m.id}/dataflow`} className={btn.secondary}>Data flow</Link>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 font-mono text-xs sm:grid-cols-6">
-            {[["programs", a.totals.programs], ["JCL jobs", a.totals.jobs], ["lines", a.totals.lines.toLocaleString()], ["data sets", a.datasets.length], ["suites", suites], ["change sets", changes]].map(([k, v]) => (
+            {[["programs", a.totals.programs], ["JCL jobs", a.totals.jobs], ["lines", a.totals.lines.toLocaleString()], ["data sets", a.datasets.length], ["tests", suites], ["changes", changes]].map(([k, v]) => (
               <div key={k as string} className="rounded-lg border border-line bg-bg/40 px-2 py-1.5"><div className="text-fg">{v}</div><div className="text-[10px] text-faint">{k}</div></div>
             ))}
           </div>

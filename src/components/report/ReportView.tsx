@@ -121,7 +121,7 @@ export function ReportView({ run, rows, highlights }: { run: Run; rows: DiffRow[
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <section className="rounded-xl border border-line bg-panel p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-medium">Test suite</h2>
+            <h2 className="font-medium">Test</h2>
             <span className="font-mono text-xs text-faint">{run.cases.length} valid · {run.dropped.length} dropped</span>
           </div>
           <div className="mt-4 space-y-3">
@@ -189,7 +189,7 @@ export function ReportView({ run, rows, highlights }: { run: Run; rows: DiffRow[
       <div className="grid gap-6 xl:grid-cols-[1.15fr_1fr]">
         <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <span className="text-sm font-medium">Cases</span>
+            <span className="text-sm font-medium">Jobs</span>
             <div className="flex rounded-lg border border-line-strong p-0.5 text-xs">
               {(["fail", "all"] as const).map((k) => (
                 <button key={k} onClick={() => { setFilter(k); setLimit(100); }}

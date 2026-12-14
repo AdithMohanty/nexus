@@ -17,22 +17,22 @@ type Listing = { available: boolean; reason?: string; model: string; runs: (Omit
 const HOW = [
   ["Reads AGENTS.md and the change-and-verify skill", "skill"],
   ["Reads the changed paragraph with wb read", "droid"],
-  ["Runs the suite with wb run (TEST regions)", "sandbox"],
-  ["Reads the field-level diffs and edits the change set with wb edit", "droid"],
+  ["Runs the test with wb run (on copies of production)", "sandbox"],
+  ["Reads the field-level diffs and edits the change with wb edit", "droid"],
   ["Reruns until VERDICT: PASS (max 3 attempts)", "sandbox"],
 ] as const;
 
 /** What a droid command does, in plain words, plus where it runs. */
-function explain(e: DroidEvent): { label: string; part?: "sandbox" | "blob" | "skill" | "droid" } {
+export function explain(e: DroidEvent): { label: string; part?: "sandbox" | "blob" | "skill" | "droid" } {
   const s = `${e.text}\n${e.detail ?? ""}`;
   // workbench CLI verbs used in this step: `wb -- run …` or `base + 'run …'`
   const verbs = new Set([...s.matchAll(/(?:wb -- |wb |base \+ ['"`])(status|read|edit|run|change)\b/g)].map((m) => m[1]));
   if (/SKILL\.md|AGENTS\.md/.test(s) && !verbs.has("run")) return { label: "Loading the change-and-verify skill", part: "skill" };
-  if (verbs.has("edit") && verbs.has("run")) return { label: "Editing the change set, then rerunning the suite", part: "sandbox" };
-  if (verbs.has("edit")) return { label: "Editing COBOL in the change set + compile", part: "blob" };
-  if (verbs.has("run")) return { label: "Running the suite in TEST regions", part: "sandbox" };
-  if (verbs.has("read")) return { label: "Reading COBOL source (production and change set)", part: "droid" };
-  if (verbs.has("status") || verbs.has("change")) return { label: "Checking suites and change sets", part: "droid" };
+  if (verbs.has("edit") && verbs.has("run")) return { label: "Editing the change, then rerunning the test", part: "sandbox" };
+  if (verbs.has("edit")) return { label: "Editing COBOL in the change + compile", part: "blob" };
+  if (verbs.has("run")) return { label: "Running the test on copies of production", part: "sandbox" };
+  if (verbs.has("read")) return { label: "Reading COBOL source (production and the change)", part: "droid" };
+  if (verbs.has("status") || verbs.has("change")) return { label: "Checking tests and changes", part: "droid" };
   return { label: e.text.split("\n")[0].slice(0, 80) };
 }
 
@@ -128,7 +128,7 @@ export function DroidPanel({ project, defaultTask }: { project: string; defaultT
           <ol className="space-y-1.5">
             {HOW.map(([t, p], i) => <li key={t} className="flex items-start gap-2 text-muted"><span className="w-3 font-mono text-faint">{i + 1}</span><span className="flex-1">{t}</span><StackChip part={p} platform={platform} /></li>)}
           </ol>
-          <p className="text-faint">The droid cannot edit files in the repository (Edit/Create tools are removed). It works only through the workbench CLI, and the verdict it reports is the one the suite printed.</p>
+          <p className="text-faint">The droid cannot edit files in the repository (Edit/Create tools are removed). It works only through the workbench CLI, and the verdict it reports is the one the test printed.</p>
           <textarea value={task} onChange={(e) => setTask(e.target.value)} rows={4} className="w-full rounded-lg border border-line-strong bg-panel-2 p-2 text-xs outline-none focus:border-money" />
           <div className="flex flex-wrap gap-2">
             <button onClick={start} disabled={!list?.available || !task.trim()} className={btn.primary + " text-xs"} title={list?.available ? "Start droid exec on this machine" : list?.reason}>◆ Run droid</button>
@@ -161,7 +161,7 @@ export function DroidPanel({ project, defaultTask }: { project: string; defaultT
               if (e.kind === "result") {
                 const vs = e.text.match(VERDICT) ?? [];
                 return vs.length ? <li key={i} className="row-in space-y-1">{vs.map((v, j) => (
-                  <div key={j} className={`rounded px-3 py-1 font-mono text-[11px] ${/PASS/.test(v) ? "bg-pass-bg text-phosphor" : "bg-fail-bg text-fail"}`} title="Printed by wb run after executing the suite, copied as-is">{v}</div>
+                  <div key={j} className={`rounded px-3 py-1 font-mono text-[11px] ${/PASS/.test(v) ? "bg-pass-bg text-phosphor" : "bg-fail-bg text-fail"}`} title="Printed by wb run after executing the test, copied as-is">{v}</div>
                 ))}</li> : null;
               }
               if (e.kind === "done") return <li key={i} className="font-mono text-[10px] text-faint">{e.text}</li>;

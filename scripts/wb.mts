@@ -199,6 +199,7 @@ async function run() {
         console.log(`  ${d.dsn}${d.layout ? ` (${d.layout})` : ""}: ${d.changed} changed, ${d.added} added, ${d.removed} removed of ${d.of}${cls ? `  [${cls}]` : ""}`);
         for (const ex of d.examples) console.log(`    key ${ex.key ?? "?"}: ${ex.fields.join("; ")}`);
       }
+      if (c.sysoutExamples.length) console.log(`  SYSOUT (expected → actual):\n${c.sysoutExamples.map((l) => `    ${l}`).join("\n")}`);
     }
     console.log(`\nDetails: ${BASE}/app/${PROJECT}/suites/${s.suiteId}?run=${s.runId}`);
   });

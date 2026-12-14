@@ -36,7 +36,7 @@ export function describe(part: StackPart, p: PlatformStatus | null): { label: st
       ? { label: "Vercel Sandbox", why: `The simulated mainframe (zsim + GnuCOBOL) runs in the persistent microVM "${p?.compute.sandboxName}". PROD and every TEST region live there.` }
       : { label: "Vercel Sandbox · local", why: "Running on this machine. On Vercel the same code runs inside a Vercel Sandbox microVM (ZSIM_SHELL=sandbox)." };
     case "blob": return blob
-      ? { label: "Vercel Blob", why: "Change sets, suites and run results are stored privately in Vercel Blob." }
+      ? { label: "Vercel Blob", why: "Changes, tests and run results are stored privately in Vercel Blob." }
       : { label: "Vercel Blob · local", why: "Stored on the local filesystem. On Vercel the same store is private Vercel Blob." };
     case "gateway": return { label: "Vercel AI Gateway", why: `Model calls go through Vercel AI Gateway to ${p?.gateway.model ?? "anthropic/claude-haiku-5.5"} with per-answer token and cost tracking.` };
     case "aisdk": return { label: "AI SDK agent", why: "AI SDK ToolLoopAgent: the model calls the same services as the UI (read code, edit a change set, run a suite), capped at 8 steps." };
@@ -68,10 +68,10 @@ export type RunEvent =
 
 type Step = { title: string; detail: string; parts: StackPart[] };
 const STEPS: Step[] = [
-  { title: "Save change set", detail: "Your edit is stored as a change set. Production source is never written.", parts: ["blob"] },
+  { title: "Save change", detail: "Your edit is saved as a change. Production code is never written.", parts: ["blob"] },
   { title: "Check PROD region", detail: "The simulated z/OS region with VSAM files, GDGs and the catalog.", parts: ["sandbox"] },
   { title: "Compile", detail: "Production and changed programs into two load libraries.", parts: ["gnucobol", "sandbox"] },
-  { title: "Clone TEST regions", detail: "PROD is copied into two isolated regions: baseline and change.", parts: ["sandbox"] },
+  { title: "Copy production into test copies", detail: "PROD is copied into two isolated regions: baseline and change.", parts: ["sandbox"] },
   { title: "Run jobs side by side", detail: "Each JCL job runs in both regions on identical data.", parts: ["sandbox"] },
   { title: "Diff every data set", detail: "Records are decoded with COBOL layouts and compared field by field.", parts: ["engine"] },
   { title: "Verdict", detail: "PASS only if every job matches production. No model involved.", parts: ["engine"] },

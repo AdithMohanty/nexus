@@ -25,7 +25,7 @@ export type CaseOutcome = {
   baseline: { jobid: string; retcode: string; ms: number; steps: { name: string; program: string; completion: string }[] };
   change: { jobid: string; retcode: string; ms: number; steps: { name: string; program: string; completion: string }[] };
   datasets: DatasetDiff[];
-  sysout: { same: boolean; baseline?: string; change?: string };
+  sysout: { same: boolean; baseline?: string; change?: string; skipped?: number };
   message?: string;
 };
 export type SuiteRun = {
@@ -90,6 +90,20 @@ export async function ensureDefaultSuites(projectId: string): Promise<Suite[]> {
 }
 
 // ---- comparison ----------------------------------------------------------------
+
+/**
+ * Keep up to 4000 characters of each SYSOUT, starting a few lines before the first difference,
+ * so a difference near the end of a long listing is still stored. `skipped` lines are left out.
+ */
+function sysoutWindow(b: string, c: string) {
+  const lb = b.split("\n"), lc = c.split("\n");
+  let i = 0;
+  while (i < lb.length && i < lc.length && lb[i] === lc[i]) i++;
+  const from = Math.max(0, i - 3);
+  const cut = (l: string[]) => l.slice(from).join("\n").slice(0, 4000);
+  return { baseline: cut(lb), change: cut(lc), ...(from ? { skipped: from } : {}) };
+}
+
 
 /**
  * Masking for volatile values, as regression tools do: timestamps are compared to the second
@@ -227,7 +241,7 @@ export async function runSuite(projectId: string, suiteId: string, opts: { chang
         if (d.changed || d.added || d.removed) diffs.push(d);
       }
       const so = { b: programOutput(jb), c: programOutput(jc) };
-      const sysout = so.b === so.c ? { same: true } : { same: false, baseline: so.b.slice(0, 4000), change: so.c.slice(0, 4000) };
+      const sysout = so.b === so.c ? { same: true } : { same: false, ...sysoutWindow(so.b, so.c) };
       const status: CaseOutcome["status"] = jb.retcode === "JCL ERROR" ? "error" : jb.retcode !== jc.retcode || diffs.length || !sysout.same ? "fail" : "pass";
       outcomes.push({
         caseId: c.id, name: c.name, job: c.job, status,

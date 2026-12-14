@@ -88,13 +88,6 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
     router.refresh();
   };
 
-  const fromFailures = async () => {
-    if (!run) return;
-    const r = await fetch(`/api/projects/${project}/suites`, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: `${suite.name} · failures`, description: `Cases that failed in run ${run.id}${run.changeSetName ? ` with "${run.changeSetName}"` : ""}, plus the jobs that feed them.`, fromRun: { suiteId: suite.id, runId: run.id } }) });
-    if (r.ok) { const s = await r.json(); router.push(`/app/${project}/verify?suite=${s.id}${changeId ? `&change=${changeId}` : ""}`); }
-  };
-
   const saveCases = async (cases: Suite["cases"]) => {
     const r = await fetch(`/api/projects/${project}/suites/${suite.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cases }) });
     if (r.ok) setSuite(await r.json());
@@ -107,15 +100,14 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
     <div className="space-y-6 p-6">
       {/* toolbar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3">
-        <label className="text-xs text-faint" htmlFor="cs">Run against</label>
+        <label className="text-xs text-faint" htmlFor="cs">Code to test</label>
         <select id="cs" value={changeId} onChange={(e) => setChangeId(e.target.value)} disabled={running} className="rounded-lg border border-line-strong bg-panel-2 px-2 py-1.5 text-sm">
-          <option value="">Production sources (no change)</option>
+          <option value="">Production as is (no change)</option>
           {changeSets.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.programs.join(", ") || "no programs"})</option>)}
         </select>
         <div className="ml-auto flex flex-wrap gap-2">
-          <button onClick={() => start()} disabled={running} className={btn.primary}>{running ? "Running…" : "Run suite"}</button>
-          <button onClick={() => start(failedIds)} disabled={running || !failedIds.length} className={btn.secondary}>Rerun failed ({failedIds.length})</button>
-          <button onClick={fromFailures} disabled={running || !failedIds.length} className={btn.secondary}>New suite from failures</button>
+          <button onClick={() => start()} disabled={running} className={btn.primary}>{running ? "Running…" : "Run test"}</button>
+          <button onClick={() => start(failedIds)} disabled={running || !failedIds.length} className={btn.secondary}>Rerun failed jobs ({failedIds.length})</button>
         </div>
       </div>
       {err && <p className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-sm text-fail">{err}</p>}
@@ -129,10 +121,10 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
       {/* progression */}
       <section className="rounded-xl border border-line bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-          <span className="text-sm font-medium">Progression</span>
+          <span className="text-sm font-medium">Run history</span>
           <span className="text-xs text-faint">each column is a run · click one to inspect it</span>
         </div>
-        {!recent.length && !running ? <p className="p-4 text-sm text-muted">No runs yet. Run the suite against production first to establish a passing baseline, then against your change.</p> : (
+        {!recent.length && !running ? <p className="p-4 text-sm text-muted">No runs yet. Press Run test: production and your change run side by side, and every output file is compared field by field.</p> : (
           <div className="overflow-x-auto p-4">
             <table className="border-separate border-spacing-1 font-mono text-[11px]">
               <thead>
@@ -185,12 +177,12 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
           <Badge tone={tone(run.status)} className="!text-xs">{run.status.toUpperCase()}</Badge>
           <span>{run.counts.pass}/{run.cases.length} passed</span>
           <span className="text-faint">·</span>
-          <span className="text-muted">{run.changeSetName ? <>change <span className="text-accent">{run.changeSetName}</span> ({run.changedPrograms.join(", ")})</> : "production sources"}</span>
+          <span className="text-muted">{run.changeSetName ? <>change <span className="text-accent">{run.changeSetName}</span> ({run.changedPrograms.join(", ")})</> : "production as is"}</span>
           <span className="text-faint">·</span>
           <span className="text-muted">{new Date(run.startedAt).toLocaleString()} · {(run.ms / 1000).toFixed(1)}s</span>
           {flips && (flips.fixed > 0 || flips.broke > 0) && <span className="text-xs"><span className="text-pass">{flips.fixed} fixed</span> · <span className="text-fail">{flips.broke} newly failing</span> vs previous run</span>}
           <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-pass" title={`${run.prod.datasets} PROD data sets fingerprinted before and after`}>
-            {run.prod.unchanged ? "✓ PROD untouched" : "⚠ PROD changed during run"} · isolated TEST regions · clock {run.clock}
+            {run.prod.unchanged ? "✓ production untouched" : "⚠ production changed during run"} · ran on isolated test copies · clock {run.clock}
           </span>
         </div>
       )}
@@ -203,7 +195,7 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
       <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
         {/* cases */}
         <section className="rounded-xl border border-line bg-panel">
-          <div className="border-b border-line px-4 py-2.5 text-sm font-medium">Cases · run in order</div>
+          <div className="border-b border-line px-4 py-2.5 text-sm font-medium">Jobs in this test · run in order</div>
           <ol>
             {suite.cases.map((c, i) => {
               const o = outcome(c.id);
@@ -236,7 +228,7 @@ export function SuiteWorkbench({ project, suite: initialSuite, history, changeSe
 
         {/* case detail */}
         <section className="min-w-0 space-y-4">
-          {!sel ? <div className="rounded-xl border border-dashed border-line-strong p-8 text-center text-sm text-muted">Run the suite to see results for each job.</div> : (
+          {!sel ? <div className="rounded-xl border border-dashed border-line-strong p-8 text-center text-sm text-muted">Run the test to see results for each job.</div> : (
             <>
               <div className="grid gap-3 md:grid-cols-2">
                 {(["baseline", "change"] as const).map((side) => (

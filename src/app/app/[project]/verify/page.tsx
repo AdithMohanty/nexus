@@ -48,7 +48,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       history={history}
       changeSets={cs.map((c) => ({ id: c.id, name: c.name, programs: Object.keys(c.files) }))}
       diffs={diffs}
-      jobs={analysis.jobs.map((j) => ({ name: j.name, description: j.description }))}
+      jobs={analysis.jobs.map((j) => ({ name: j.name, description: j.description, programs: j.programs }))}
       initialChange={sp.change}
       initialRun={sp.run}
     />

@@ -27,10 +27,10 @@ const TOOL_LABEL: Record<string, string> = {
   field_lineage: "Tracing field lineage",
   read_job: "Reading JCL",
   sample_dataset: "Sampling data set",
-  create_suite: "Creating test suite",
-  run_suite: "Running suite in TEST regions",
+  create_suite: "Creating a test",
+  run_suite: "Running the test on copies of production",
   latest_results: "Reading results",
-  propose_edit: "Editing COBOL in a change set",
+  propose_edit: "Editing COBOL in a change",
 };
 
 /** Which platform component does the work for each agent tool (shown while it runs). */
@@ -169,9 +169,7 @@ export function AgentDock({ project, onClose, ask }: { project: string; onClose:
           </span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <StackChip part="gateway" platform={platform} active={busy} />
-          <StackChip part="aisdk" platform={platform} active={busy} />
-          <span className="ml-auto font-mono text-[10px] text-faint" title="Tokens and estimated AI Gateway cost for this conversation">
+          <span className="ml-auto font-mono text-[10px] text-faint" title="Tokens and estimated cost for this conversation">
             {(platform?.gateway.model ?? "anthropic/claude-haiku-5.5").replace("anthropic/", "")}{usage.tokens ? ` · ${(usage.tokens / 1000).toFixed(1)}k tok · $${usage.cost.toFixed(4)}` : ""}
           </span>
         </div>
@@ -179,7 +177,7 @@ export function AgentDock({ project, onClose, ask }: { project: string; onClose:
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {!messages.length && (
           <div className="space-y-3">
-            <p className="text-sm text-muted">Ask about the system, or tell the assistant what to change. Edits go into a change set; the verdict always comes from running jobs in TEST regions, never from the model.</p>
+            <p className="text-sm text-muted">Ask about the system, or tell the assistant what to change. Edits go into a change (never production); the verdict always comes from running jobs on test copies of production, never from the model.</p>
             {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="block w-full rounded-lg border border-line px-3 py-2 text-left text-sm text-muted hover:border-line-strong hover:text-fg">{s}</button>)}
           </div>
         )}
@@ -192,7 +190,7 @@ export function AgentDock({ project, onClose, ask }: { project: string; onClose:
             })}
           </div>
         ))}
-        {status === "submitted" && <div className="flex items-center gap-2 text-xs text-faint"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />Sending to {platform?.gateway.model ?? "the model"} through Vercel AI Gateway…</div>}
+        {status === "submitted" && <div className="flex items-center gap-2 text-xs text-faint"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />Thinking…</div>}
         {error && <div className="rounded-lg border border-fail/30 bg-fail-bg px-3 py-2 text-xs text-fail">{(() => { try { return JSON.parse(error.message).error ?? error.message; } catch { return error.message; } })()}</div>}
         <div ref={end} />
       </div>
